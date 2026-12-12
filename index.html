@@ -218,7 +218,7 @@ function sectionCounts(section,group){
  tag.onclick=()=>{tab=type;if(listChapter(entries[0])!==8)$('#chapter').value=String(chapterOf(entries[0]));render();idx.scrollTop=0;rail.classList.add('open')}
  }
 }
-const safe=()=>false, cats=['All','Missions','Story','Optional','Side','Errands','Hidden','Secrets','Money','Cars','Places','Endings','Goals'];
+const safe=()=>false, cats=['All','Missions','Start here','Story','Optional','Side','Errands','Hidden','Secrets','Money','Cars','Places','Endings','Goals'];
 const chapters=['Prologue','Just Like Paradise','Paradise Lost','T**s Ass Drug Money','Vice City, Baby','Top of the World, Ma','Any chapter','Chapter unconfirmed'];
  chapters.forEach((name,i)=>$('#chapter').add(new Option(i&&i<6?i+' · '+name:name,i)));
 const normalize=s=>s.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -378,7 +378,7 @@ if(/easter|secret|myster/.test(q))group.push('Secrets','Hidden');
 const matchCount=d=>{const text=corpus(d);return words.filter(w=>text.includes(w)).length};
 const ranked=db.data.map(d=>[d,(d.t==='Hit Kingpin Bowling'&&/kingpin|bowling|boatworks|0300/.test(q)?90:0)+(q.includes(normalize(d.t))?50:0)+(selected===d?8:0)+(group.includes(d.k)?5:0)+matchCount(d)+(/missable/.test(q)&&/missable|point of no return/i.test(d.n)?10:0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,10).map(x=>x[0]);
 
-return 'Partial guide. No ranking implies chronology. '+JSON.stringify(ranked.map(d=>[d.k,d.c||'unspecified chapter',d.t,d.parent,d.access,note(d),safe()?(d.fields?[d.fields.Trigger,d.fields.Location,d.fields.Characters,d.fields.Time,d.fields.Objectives.split('\n')[0]]:null):[d.fields,d.notes,d.status,d.related,d.walk?.map(v=>v[1]),d.aside,d.px?.route,d.px?.tip,d.px?.needs,d.px?.description,d.px?.inscription,d.px?.inlineNotes,d.px?.buttons,d.px?.notice,d.px?.closing],done.has(d.t)?'checked':'unmarked']));
+return (/beginner|start here|first playthrough|starter tips/.test(q)?'Vice Atlas starting tips: '+JSON.stringify(starterTips):'')+'Partial guide. No ranking implies chronology. '+JSON.stringify(ranked.map(d=>[d.k,d.c||'unspecified chapter',d.t,d.parent,d.access,note(d),safe()?(d.fields?[d.fields.Trigger,d.fields.Location,d.fields.Characters,d.fields.Time,d.fields.Objectives.split('\n')[0]]:null):[d.fields,d.notes,d.status,d.related,d.walk?.map(v=>v[1]),d.aside,d.px?.route,d.px?.tip,d.px?.needs,d.px?.description,d.px?.inscription,d.px?.inlineNotes,d.px?.buttons,d.px?.notice,d.px?.closing],done.has(d.t)?'checked':'unmarked']));
 }
 $('#spoiler').onchange=()=>{if(box.disabled){$('#spoiler').checked=safe();return}$('footer input').click()};
 render();
@@ -931,11 +931,50 @@ function paint(){
 const mobileChapter=$('#chapter').cloneNode(true);mobileChapter.id='mobileChapter';mobileChapter.setAttribute('aria-label','Filter by chapter');browse.before(mobileChapter);
  mobileChapter.onchange=()=>{$('#chapter').value=mobileChapter.value;render();idx.scrollTop=0;rail.classList.add('open')};
  $('#chapter').addEventListener('input',()=>idx.scrollTop=0);
- render=function(){
+ const starterTips=[
+ ['Track completion as you play','Enable HUD and progress notifications under Settings → UI. Check for the completion notice before ticking off an activity.','Coming Home'],
+ ['Let Cal collect the packages','Follow the plane and slow down beside each splash. Wait for Cal to finish the pickup before moving on.','Gone Fishing'],
+ ['Finish both Shirley errands early','Get Shirley’s Rum and Steal the Scooter disappear when Tourist Trap starts. Save a checkpoint beforehand.','Get Shirley’s Rum','Steal the Scooter'],
+ ['Check your car before leaving home','Take Jason’s 1970 Ganado to Coastal Auto Care. Talk to Joey outside first.','Just a Scratch'],
+ ['Stop at three groceries','Each marked item is charged as soon as you pick it up. Three are enough to finish the errand.','Pick Up Groceries'],
+ ['Keep the extra $15','The $10 bouquet and $25 roses have the same effect. Choose the bouquet to save money.','Buy Flowers'],
+ ['Pay for just the haircut','At Barnacle Beauties, the haircut counts on its own. Color and facial hair changes are optional.','Get the Chop'],
+ ['Open Lucia’s account','The account lets Lucia receive community service payments. Check for the $100 opening credit.','Buck Me'],
+ ['Follow the ATM prompt','The guides differ on which account to select. Use the account named on your current objective.','Deposit Cash Into BuckMe'],
+ ['Call Kirk after reading his flyer','Inspect the flyer at Skeeter’s bar in Hamlet. Find Kirk in your contacts and call him to start the search.','Search for the Skunk Ape'],
+ ['Check the back door in Chapter 1','Before moving on to Chapter 2, inspect the book on the table near the back door of Jason’s Key Lento home.','Liberty City reference'],
+ ['Finish both parts of the table','Place the frame and glass separately. If the second prompt is missing, walk around the table.','Building a Life']
+];
+const startPanel=line(guideView,'div','');startPanel.id='starter';layout.before(startPanel);
+function renderStarter(){
+ startPanel.replaceChildren();
+ line(startPanel,'small','VICE ATLAS   /   START HERE');
+ line(startPanel,'h1','Your first playthrough');
+ line(startPanel,'p','These tips come from the Vice Atlas mission notes. Open a mission to follow its checklist.');
+ for(const [name,url] of [['IGN · 67 Tips and Tricks','https://www.ign.com/wikis/gta-6/Beginner%27s_Guide_-_67_Tips_and_Tricks'],['IGN · Walkthrough','https://www.ign.com/wikis/gta-6/Walkthrough']]){
+ const a=line(startPanel,'a',name+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer'}
+ line(startPanel,'h2','Story walkthrough');
+ const route=line(startPanel,'div','');route.className='starterGrid';
+ chapters.slice(0,6).forEach((title,ch)=>{
+ const group=db.data.filter(d=>d.k==='Story'&&chapterOf(d)===ch).sort(guideSort);
+ const b=line(route,'button','');line(b,'small',(ch?'CHAPTER '+ch:'OPENING')+'   ·   '+group.filter(d=>done.has(d.t)).length+' / '+group.length+' DONE');line(b,'strong',title);
+ b.onclick=()=>{tab='Story';$('#search').value='';$('#risk').checked=false;$('#chapter').value=String(ch);active=group.find(d=>!done.has(d.t))||group[0];render();choose(active);idx.scrollTop=0}
+ });
+ line(startPanel,'h2','12 tips for Chapter 1');
+ const tips=line(startPanel,'div','');tips.className='starterGrid';
+ starterTips.forEach(([title,detail,...targets],i)=>{
+ const box=line(tips,'div','');line(box,'small','TIP '+String(i+1).padStart(2,'0'));line(box,'h3',title);line(box,'p',detail);
+ for(const t of targets){const b=line(box,'button',(done.has(t)?'✓ ':'')+t+' →');b.onclick=()=>{tab='Missions';gotoTitle(t)}}
+ });
+}
+
+render=function(){
  show(0);dashboard();mobileChapter.value=$('#chapter').value;
  const tabs=$('#tabs');const oldScroll=tabs.scrollLeft;tabs.replaceChildren();
  for(const k of cats){const button=line(tabs,'button',tabLabels[k]||k);button.dataset.kind=k;button.classList.toggle('on',tab===k);button.setAttribute('aria-pressed',tab===k)}tabs.scrollLeft=oldScroll;const activeTab=tabs.querySelector('.on');if(activeTab){const r=activeTab.getBoundingClientRect(),bounds=tabs.getBoundingClientRect();if(r.left<bounds.left||r.right>bounds.right)tabs.scrollLeft+=r.left-bounds.left-8}
-  let q=normalize($('#search').value),c=$('#chapter').value;
+  guideView.classList.toggle('showStarter',tab==='Start here');
+ if(tab==='Start here'){if(reading)endRead();renderStarter();return}
+ let q=normalize($('#search').value),c=$('#chapter').value;
  visible=db.data.filter(d=>inGuideTab(d,tab)&&(!c||listChapter(d)===8||chapterOf(d)==c)&&(!$('#risk').checked||d.missable===true)&&corpus(d).includes(q));
  visible.sort((a,b)=>Number(!isMission(a))-Number(!isMission(b))||Number(listChapter(a)===8)-Number(listChapter(b)===8)||guideSort(a,b));if(!visible.includes(active))active=visible.find(d=>!done.has(d.t)&&tasks(d).some(x=>done.has(x.id)))||visible.find(d=>!done.has(d.t))||visible[0];paint();
 }
@@ -1137,4 +1176,18 @@ body.reading #guide #mobileChapter{display:none}
  :root{--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)}
  body.typingV #vLaunch{display:none}
  #atlasDock{max-height:none;max-width:none;overflow:hidden}
- </style><style>#guide #index .entryName .accessHint{color:#b7bdd4;font-size:12px;font-weight:400;line-height:1.35}</style>
+ </style><style>#guide #index .entryName .accessHint{color:#b7bdd4;font-size:12px;font-weight:400;line-height:1.35}</style><style>
+#guide:not(.showStarter) #starter,#guide.showStarter :is(#layout,#browse,#mobileChapter){display:none!important}
+#guide #starter{padding:clamp(16px,3vw,32px);border:1px solid #ffffff12;border-radius:20px;background:linear-gradient(150deg,#30203b,transparent 420px),#161723}
+#starter small{font-size:11px;font-weight:700;color:#93e6d4;letter-spacing:.09em}
+#starter h1{font-size:clamp(26px,4vw,43px);margin:10px 0;letter-spacing:-.04em}
+#starter h2{font-size:20px;margin:26px 0 14px}
+#starter h3,#starter strong{display:block;font:650 16px/1.4 system-ui;letter-spacing:0;margin:6px 0 0;color:#fff}
+#starter p{font-size:15px;color:#d6d6e6;line-height:1.55;margin:8px 0 15px}
+#starter a,#starter .starterGrid>div button{display:inline-block;margin:4px 6px 0 0;color:#ffb6d5;background:#ffffff06;text-decoration:none;padding:11px 13px;border-radius:11px;border:1px solid #ffffff17;font-size:14px;text-align:left;white-space:normal}
+.starterGrid{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#starter .starterGrid>*{border:1px solid #ffffff10;background:#202133;border-radius:15px;padding:16px;text-align:left;white-space:normal}
+#starter :is(a,button):hover{border-color:#ff98c3}
+@media(max-width:960px){.starterGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){.starterGrid{grid-template-columns:1fr}#starter .starterGrid>*{padding:13px}}
+</style>
