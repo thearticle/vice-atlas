@@ -1078,7 +1078,7 @@ function showNumbers(){
 
 function fieldIntel(pad,d){
  const f=d.fieldIntel||{};
- if(!d.px&&(f.difficulty||d.guideFacts)){const header=line(pad,'div','');header.className='brief';overview(header,d)}
+ if(!d.px&&(f.difficulty||d.guideFacts||isMission(d)&&d.fields)){const header=line(pad,'div','');header.className='brief';overview(header,d)}
  if(!f.tip&&(!f.route||f.notes))return;
  const box=line(pad,'aside','');box.className='beginnerNote';
  if(!f.notes&&f.route)line(box,'p',f.route);
@@ -1100,13 +1100,7 @@ function campaignFacts(pad,d){
  const unlock=line(pad,'div','');unlock.className='beginnerNote';
  line(unlock,'small','HOW TO START');line(unlock,'p',f.unlock)
  }
- const more=line(pad,'details','');more.className='campaignSources';
- line(more,'summary','Mission details · GTA Base'+(f.number?' #'+f.number:'')+(f.extra?' & GameSpew':''));
- if(f.contact)line(more,'p','Contact · '+f.contact);
- if(f.playable)line(more,'p','Playable · '+f.playable);
- for(const [name,url] of [['GTA Base',f.source],['GameSpew',f.extra]]){
- if(!url)continue;const a=line(more,'a',name+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer'
- }
+
 }
 
 function overview(header,d){
@@ -1115,11 +1109,11 @@ function overview(header,d){
  const grid=line(header,'dl','');grid.className='briefGrid';
  const seen=new Set();
  for(const [label,value] of [
- ['Chapter',f.chapter|| (d.c?'Chapter '+d.c:'Prologue')],['Difficulty',a.difficulty||'Unrated'],
- ['Quest giver',g.contact||a.Giver||m.Giver||f.by||'Not listed'],['Can be started by',f.as||m.Playable||g.playable],
+ ['Chapter',f.chapter|| (d.c?'Chapter '+d.c:d.k==='Story'?'Prologue':'All chapters')],['Difficulty',a.difficulty||'Unrated'],
+ ['Quest giver',g.contact||a.Giver||m.Giver||f.by||'Not listed'],['Can be started by',g.playable||m.Playable||f.as],['Mission',g.number?'#'+g.number+' · '+(m.Type||d.k):m.Type],['Cost',m.Cost],['Route',m.Location!==f.start?m.Location:''],['Trigger',m.Trigger],['Prerequisites',m.Prerequisites],['Next / branches',m['Next / branches']],['Also listed as',m['GTA Base title']!==d.t?m['GTA Base title']:''],
  ['Starting location',f.start||m.Location],['Location · Game8',a.site],['Region',a.Area],
  ['Requirement',f.needs||m.Trigger],['Time',m.Time&&!/no time|not listed|unspecified/i.test(m.Time)?m.Time:''],
- ['Featuring',m.Featuring]
+ ['Featuring',m.Featuring||m.Characters],['Related missions',m['Related missions']],['Trophies',!g.award&&!f.award&&m.Trophies!=='None'?m.Trophies:'']
  ]){
  if(!value||/^(-|n\/a|unknown)$/i.test(value))continue;
  const k=String(value).toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -1128,7 +1122,8 @@ function overview(header,d){
  const block=line(grid,'div','');line(block,'dt',label);line(block,'dd',value)
  }
  const uniqueBonus=items=>[...new Map(items.filter(Boolean).map(v=>[v.toLowerCase().replace(/[^a-z0-9]/g,''),v])).values()];
- const prizes=uniqueBonus([f.reward||m.Rewards,g.payout,a.Unlocks]);
+ for(const [key,value] of Object.entries(m)){if(!value||['Characters','Chapter','Source note','Objectives','Type','Giver','Trophies','Featuring','Trigger','Related missions','GTA Base title','Playable','Rewards','Cost','Prerequisites','Time','Next / branches','Guide number','Reported payout','Location'].includes(key))continue;const block=line(grid,'div','');line(block,'dt',key);line(block,'dd',value)}
+ const prizes=uniqueBonus([f.reward||m.Rewards,g.payout||m['Reported payout']||m.Rewards,a.Unlocks]);
  const award=g.award||f.award;
  const pair=line(header,'div','');pair.className='bonusPair';
  if(prizes.length){
@@ -1141,7 +1136,7 @@ function overview(header,d){
  const link=line(pair,'a','');link.className='atlasBonus trophyLink';
  link.href='https://vifieldguide.com/trophies/#'+slug;link.target='_blank';link.rel='noopener noreferrer';
  line(link,'strong','🏆  Achievement'+(f.award?' · '+f.award.split(' · ')[0]:''));
- line(link,'div',award+' ↗');link.title='View achievement requirements'
+ line(link,'div',award+' ↗');if(m.Trophies?.includes('5G'))line(link,'small','Bronze · 5G');link.title='View achievement requirements'
  }
  const hints=[...new Set([g.hint,f.tip||m['Source note'],d.px&&d.aside].filter(Boolean))];
  if(hints.length){
@@ -1149,7 +1144,7 @@ function overview(header,d){
  line(help,'strong','💡  Tips');for(const hint of hints)line(help,'p',hint)
  }
  const refs=line(header,'div','');refs.className='row';
- for(const [name,url] of [['VI Field Guide',a.url],['Game8',a.missionUrl],['Kitty Litter Labs',a.followUp]])if(url){
+ for(const [name,url] of [['GTA Base',g.source],['GameSpew',g.extra],['VI Field Guide',a.url],['Game8',a.missionUrl],['Kitty Litter Labs',a.followUp]])if(url){
  const link=line(refs,'a',name+' ↗');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.style.cssText='color:inherit;font-size:.84em;padding:6px 0'
  }
 }
@@ -1203,18 +1198,20 @@ function paint(){
  const review=article.querySelector('details.rich');review.remove();article.replaceChildren();
  const cover=line(article,'div','');cover.className='cover';
  cover.innerHTML='<svg viewBox="0 0 420 150" preserveAspectRatio="none" aria-hidden="true"><path fill="#3f234c" d="M0 150L0 131H66V94H92V127H127V74H143V99H181V52H206V113H236V73H249V37H263V77H289V101H344V69H359V90H397V48H420V150Z"/><path fill="#211b35" d="M0 150V138H117V115H144V132H184V91H215V136H258V112H304V131H333V103H370V118H420V150Z"/><path fill="#1d182f" d="M345 150Q351 82 329 39Q306 35 286 65Q291 37 318 32Q288 24 270 39Q287 9 322 24Q308 3 285 4Q318 -5 332 22Q343 -3 387 10Q354 11 342 27Q377 17 396 50Q364 30 341 36Q369 42 371 78Q358 51 337 44Q359 94 361 150Z"/></svg>';
- const meta=line(cover,'small','');meta.className='tagLine';
+ const bar=line(cover,'div','');bar.className='chapterBar';const meta=line(bar,'small','');meta.className='tagLine';
  if(isMission(d)){
  kindTag(meta,d);const ch=chapterOf(d);
  meta.append((d.k==='Story'?'#'+(db.data.filter(x=>x.k==='Story').sort(guideSort).indexOf(d)+1)+' · ':'')+(ch&&ch<6?'Chapter '+ch:chapters[ch])+(d.parent?' · '+d.parent:''))
  }else meta.textContent=d.k.toUpperCase();
  line(cover,'h1',d.indexTitle||d.t);line(cover,'span',d.px?.start||d.fields?.Location||d.parent||'Leonida');
- const pad=line(article,'div','');pad.className='pad';guideTools(cover,d);fieldPhoto(pad,d);fieldIntel(pad,d);campaignFacts(pad,d);accessPanel(pad,d);if(d.px)brief(pad,d);else if(!d.access)line(pad,'p',d.n.replaceAll(' | ',' '));if(d.aside&&!d.px)line(pad,'div',d.aside).className='tip';
+ const pad=line(article,'div','');pad.className='pad';guideTools(bar,d);fieldPhoto(pad,d);fieldIntel(pad,d);campaignFacts(pad,d);accessPanel(pad,d);if(d.px)brief(pad,d);else if(!d.access)line(pad,'p',d.n.replaceAll(' | ',' '));if(d.aside&&!d.px)line(pad,'div',d.aside).className='tip';
  const overviewBox=pad.querySelector('.brief');beginnerNote(overviewBox||pad,d);
- if(overviewBox)for(const child of [...pad.children])if(child.matches('.beginnerNote,.campaignSources'))overviewBox.append(child);
+ if(overviewBox)for(const child of [...pad.children])if(child.matches('.beginnerNote'))overviewBox.append(child);
  if(d.fields){
- const info=line(pad,'details','');line(info,'summary',isMission(d)?'Mission info & rewards':'Guide details');
+ if(!overviewBox){
+ const info=line(pad,'details','');line(info,'summary','Guide details');
  for(const [k,v] of Object.entries(d.fields))if(k!=='Objectives'){let row=line(info,'div','');row.className='info';line(row,'span',k);line(row,'div',v||'Unverified')}
+ }
  const list=tasks(d),required=list.filter(x=>!x.opt),finished=done.has(d.t),n=finished?required.length:required.filter(x=>done.has(x.id)).length;
  const waypoint=line(pad,'div','');waypoint.className='waypoint';const top=line(waypoint,'div','');top.className='spread';line(top,'strong',list.length===1?'Known objective':'Walkthrough');let status=line(top,'small',n+' / '+required.length+' required');status.setAttribute('aria-live','polite');
  if(!finished&&list.length>1)line(top,'button','Go to step '+(list.findIndex(x=>!x.opt&&!done.has(x.id))+1)).onclick=()=>cards.querySelector('.current')?.parentNode.scrollIntoView({block:'start'});let meter=line(waypoint,'progress','');meter.max=required.length||1;meter.value=n;
@@ -1773,4 +1770,11 @@ html[data-scale] #guide #cards .questText span{padding:0;background:none}
  #guide #cards .guideHint .starterTitle{font-weight:650;margin-top:12px}
  #guide #cards .guideHint button{margin:8px 5px 0 0}
  @media(max-width:520px){#guide #cards .brief .bonusPair .atlasBonus :is(strong,p,div){font-size:calc(var(--guide-size,16px) * .85);line-height:1.45}}
+ </style><style>
+ #guide #cards .cover .chapterBar{position:relative;z-index:3;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px}
+ #guide #cards .cover .chapterBar .tagLine{margin:0;gap:6px;font-size:inherit}
+ #guide #cards .cover .chapterBar .guideTools{margin:0;gap:4px;flex-wrap:nowrap}
+ #guide #cards .cover .chapterBar .guideTools :is(button,a){font-size:12px;line-height:1;width:30px;height:30px;min-height:0;border-radius:9px;background:#201830dc}
+ #guide #cards .cover .chapterBar .guideTools :is(button,a):is(:hover,:focus-visible,[aria-pressed=true]){background:#ffe1ed;color:#4b1d43}
+ @media(max-width:520px){#guide #cards .cover .chapterBar{gap:6px;font-size:11px}#guide #cards .cover .chapterBar .guideTools :is(button,a){width:27px;height:28px;font-size:11px}}
  </style>
