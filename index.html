@@ -315,39 +315,9 @@ render();
 function bubble(role,value){const el=document.createElement('article'),tag=document.createElement('b');tag.textContent=role;el.className=role==='YOU'?'me':'';el.append(tag,document.createTextNode(value));$('#log').append(el);$('form').scrollIntoView({block:'nearest'});return el.lastChild}
 $('footer button').onclick=()=>location.reload();
 for(const btn of document.querySelectorAll('nav button'))btn.onclick=()=>{box.value=btn.dataset.q;box.focus()};
-let connectRequested=false;
-function lookupClick(e){
- const btn=e.target.closest('button[data-lookup]');if(!btn)return;
- if(btn.dataset.lookup){closeFloat();show(0);gotoTitle(btn.dataset.lookup)}
- else{box.value=btn.closest('article').dataset.query;connectRequested=true;$('form').requestSubmit()}
-}
-$('#log').addEventListener('click',lookupClick);
 $('form').onsubmit=async e=>{
 e.preventDefault();const message=box.value.trim();if(!message||box.disabled)return;
 await inviteReady;
-if(!key&&!connectRequested){
- const query=normalize(message),words=query.split(' ').filter(w=>w.length>2&&!['what','how','where','can','the','for','you','and','this','mission','about','find','help','with','are','get','from','that','need','does','tell'].includes(w));
- const results=db.data.map(d=>{
- const title=normalize(d.t),all=corpus(d);
- const score=(query.includes(title)&&title.length>3?30:0)+words.reduce((sum,w)=>sum+(title.includes(w)?7:all.includes(w)?1:0),0);
- return {d,score}
- }).filter(r=>r.score).sort((a,b)=>b.score-a.score).slice(0,3);
- const best=results[0]?.d||active;
- const saved=window.scrollY;
- $('section').hidden=true;box.value='';draft='';if(floatGuide)floatGuide.document.querySelector('input').value='';
- bubble('YOU',message);
- const answer=bubble('GUIDE SEARCH',best?(results.length?'':'No exact match. Current guide · ')+best.t+' — '+(best.px?.description||best.n||''):'Try a mission name or location.');
- const card=answer.parentElement;
- function addAction(label,d){const button=line(card,'button',label);button.dataset.lookup=d?.t||''}
- if(!results.length&&best)addAction('Open '+best.t,best);
- for(const {d} of results)addAction('Open '+d.t,d);
- addAction('Ask Routr AI instead');
- card.dataset.query=message;
- if(floatMode==='chat')window.scrollTo(0,saved);
- return
-}
-connectRequested=false;
-
 if(!key){
  const dialog=document.createElement('dialog');
  dialog.style.cssText='background:#202035;color:white;border:1px solid #655873;border-radius:18px;width:min(390px,90vw);padding:22px';
@@ -700,7 +670,7 @@ async function floatChecklist(mode,inline=false){
  if(!w){dock=line(document.body,'iframe','');dock.id='atlasDock';dock.title='Vice Atlas floating companion';w=dock.contentWindow}
  floatGuide=w;const doc=w.document;doc.title='Vice Atlas';line(doc.head,'style',floatCSS);
  doc.body.innerHTML='<header></header><main></main><form><input aria-label="Message V" placeholder="Ask V…" maxlength="2000" required><button>Send</button></form>';
- doc.querySelector('main').addEventListener('click',lookupClick);const input=doc.querySelector('input');input.value=draft;input.oninput=()=>draft=input.value;
+ const input=doc.querySelector('input');input.value=draft;input.oninput=()=>draft=input.value;
  doc.querySelector('form').onsubmit=e=>{e.preventDefault();if(box.disabled||!input.value.trim())return;selected=active;box.value=input.value;if(key)input.value=draft='';$('form').requestSubmit()};
  w.addEventListener('pagehide',()=>{if(floatGuide===w){floatGuide=null;floatMode='';updateTools()}})
  }
