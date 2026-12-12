@@ -149,15 +149,76 @@ const links=ids=>[...new Set(ids)].map(i=>'<a rel="noreferrer" target="_blank" h
 $('#sources').innerHTML=links(names.slice(0,15).map((_,i)=>i));
 let tab='Hidden',selected=null,refs=[],done=new Set();
 try{done=new Set(JSON.parse(localStorage.getItem('atlas1')||'[]'))}catch{}
-function chapterOf(d){return d.t==='Prologue'?0:Number(d.c)||6}
-function guideSort(a,b){return (a.guideOrder==null)-(b.guideOrder==null)||(a.guideOrder==null?0:chapterOf(a)-chapterOf(b)||a.guideOrder-b.guideOrder)}
-function inGuideTab(d,k){return k==='All'||k===d.k||k==='Missions'&&d.guideOrder!=null}
+const discoveries={
+ 'President’s Bunker':['Start at the memorial','Opening location disputed','Look for the memorial in Little Cuba. If no conversation starts, check Catalan Boulevard downtown. The guides disagree about the first stop.'],
+ 'Vice City Portal':['7 PM – 6 AM','After dark','Visit the Badger radio tower in Key Lento during the night window.'],
+ 'Skunk Ape':['Chapter 1 onward','Night search','Read a flyer in Hamlet or North Key Lento. Check your phone for Kirk’s contact and call him to start the first search.'],
+ 'Search for the Skunk Ape':['Chapter 1 onward','At night','Inspect a flyer at Skeeter’s bar in Hamlet, then call Kirk. Reading the flyer alone does not start the job.'],
+ 'Search for Tree Effigies':['After Kirk’s first search','Wait for a text','Finish Search for the Skunk Ape. When Kirk texts, check the swamp for the new search area.','Search for the Skunk Ape'],
+ 'Help Kirk Find Mr. Mangrove':['Chapter 2 or later','Wait for Kirk’s next text','Finish both earlier searches and advance the story to Chapter 2. Follow the new marker when Kirk contacts you.','Search for Tree Effigies'],
+ 'Serial killer mystery':['Start at the Starlet Motel','First clue','Read the missing-person notices, then check your phone for the tip line.'],
+ 'Alien rescue':['After the UFO encounter','Chapter 2 at the earliest','Complete the abduction event first. Check for the ship puzzle and try sleeping again if the follow-up has not appeared.','UFO encounter'],
+ 'The Final Flush':['Chapter 1','Night meeting','Scan a No Flusher poster near a restroom on Corsair Key. Reply TRUTH and check the meeting marker at night.'],
+ 'Mushroom maze':['Chapter 1','First clue','Find the open container on the southeast shore of Lake Tallaloko. Inspect the box with an eye symbol.'],
+ 'Kyle’s strawberry':['Chapter 2','First clue','Check the pilot notice outside the Starlet Motel reception to start Kyle’s trail.'],
+ 'Brainwashing':['After reaching the second bunker','Follow-up puzzle','Continue the President’s Bunker investigation until the second bunker is accessible. Look inside for the puzzle.','President’s Bunker'],
+ 'UFO encounter':['Chapter 2 onward','Solo · after 10 PM','Try around 2 AM on the road east of Port Gellhorn near the Starlet Motel. Look for a car with flashing lights and open doors. The event may not appear every night.'],
+ 'Horse monument':['When you reach Manifest Canyon','Partly solved','Find the four horses near Route 73. The guide has no confirmed final trigger.'],
+ 'Ghost ship':['Midnight to sunrise','Night sighting','Watch the lighthouse at the north end of Little Hardin Island after midnight.'],
+ 'Circles of Hell':['Chapter 2 onward','Solo · midnight to 4 AM','Travel alone to the yellow house near Draper Bay in northern Port Gellhorn.'],
+ 'The Vault radio station':['With the WAiNK scanner','Downtown Vice City','Look inside The Vault nightclub, west of NINE1NINE. Scan the red gas-mask poster with the phone app.'],
+ 'Cool Dog':['When you can reach open water','Random sighting','Head offshore in Gambit Bay, enter the water and listen for barking. Look for a jet ski. A sighting is not guaranteed.'],
+ 'Literal Easter egg':['When you can reach the tower','Vice-Dale County','Climb the tallest radio tower and check the nest at the top.'],
+ 'Liberty City reference':['Chapter 1 only','Missable','Check the table beside the rear door of Jason’s Key Lento home before leaving Chapter 1.']
+};
+for(const d of db.data){
+ if(['UFO encounter','Alien rescue'].includes(d.t))d.c=2;
+ if(d.k==='Hidden'&&/^[1-5]$/.test(d.px?.chapter))d.c=Number(d.px.chapter);
+ if(d.t==='Liberty City reference')d.missable=true;
+ if(d.t==='The Vault radio station')d.n='Enter The Vault nightclub west of NINE1NINE. | Scan the red gas-mask poster with WAiNK to unlock the station.';
+ if(discoveries[d.t])d.access=discoveries[d.t]
+}
+function accessPanel(pad,d){
+ if(!d.access)return;
+ const [when,condition,detail,prev]=d.access;
+ const block=line(pad,'div','');block.className='accessPanel';
+ line(block,'small','WHEN TO START');
+ line(block,'h3',when);line(block,'b',condition);
+ line(block,'p',detail);
+ if(chapterOf(d)===7)line(block,'small','The earliest story chapter is unconfirmed.');
+ if(prev)line(block,'button',(done.has(prev)?'✓ Checked · ':'Prerequisite · ')+prev+' →').onclick=()=>gotoTitle(prev)
+}
+
+const kindLabels={Story:'Main mission',Optional:'Optional mission',Side:'Side mission',Errands:'Errand',Hidden:'Secret mission',Secrets:'Easter egg'};
+const tabLabels={Story:'Main',Hidden:'Secret missions',Secrets:'Easter eggs'};
+const isMission=d=>Object.hasOwn(kindLabels,d.k);
+function chapterOf(d){
+ if(d.t==='Prologue')return 0;
+ if(d.px?.chapter==='Any')return 6;
+ return Number(d.c)||(/^[1-5]$/.test(d.px?.chapter)?Number(d.px.chapter):7)
+}
+function guideSort(a,b){
+ return Number(!isMission(a))-Number(!isMission(b))||(isMission(a)?chapterOf(a)-chapterOf(b)||(a.guideOrder??999)-(b.guideOrder??999):0)
+}
+function inGuideTab(d,k){return k==='All'||k===d.k||k==='Missions'&&isMission(d)}
+function kindTag(target,d){
+ const label=line(target,'span',kindLabels[d.k]);label.className='kindTag type'+d.k;
+}
+function sectionCounts(section,group){
+ const counts=line(section,'div','');counts.className='typeCounts';
+ for(const [type,name] of Object.entries(kindLabels)){
+ const entries=group.filter(d=>d.k===type);if(!entries.length)continue;
+ const tag=line(counts,'button',(tabLabels[type]||type).replace(' missions','').replace('Easter eggs','Easter eggs')+' '+entries.length);
+ tag.className='type'+type;tag.title='Show '+name.toLowerCase()+' entries in this chapter';
+ tag.onclick=()=>{tab=type;$('#chapter').value=String(chapterOf(entries[0]));render();idx.scrollTop=0;rail.classList.add('open')}
+ }
+}
 const safe=()=>false, cats=['All','Missions','Story','Optional','Side','Errands','Hidden','Secrets','Money','Cars','Places','Endings','Goals'];
-const chapters=['Prologue','Just Like Paradise','Paradise Lost','T**s Ass Drug Money','Vice City, Baby','Top of the World, Ma','No fixed chapter'];
+const chapters=['Prologue','Just Like Paradise','Paradise Lost','T**s Ass Drug Money','Vice City, Baby','Top of the World, Ma','Any chapter','Chapter unconfirmed'];
  chapters.forEach((name,i)=>$('#chapter').add(new Option(i&&i<6?i+' · '+name:name,i)));
 const normalize=s=>s.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const note=d=>safe()?d.k==='Endings'?'Turn off spoiler-free mode below the chat to reveal the plot.':d.n.split(' | ')[0]:d.n;
-const corpus=d=>normalize([d.t,d.k,d.parent,note(d),safe()?"":JSON.stringify([d.fields,d.notes,d.px?.description,d.px?.route,d.px?.closing,d.px?.inlineNotes,d.px?.inscription,d.px?.buttons,d.px?.notice])].join(' '));
+const corpus=d=>normalize([d.t,d.k,d.parent,d.access?.join(" "),note(d),safe()?"":JSON.stringify([d.fields,d.notes,d.px?.description,d.px?.route,d.px?.closing,d.px?.inlineNotes,d.px?.inscription,d.px?.buttons,d.px?.notice])].join(' '));
 
 
 const md=markdownit({html:false,breaks:true,linkify:false});
@@ -233,9 +294,23 @@ let state,broken=false;
 try{state=JSON.parse(localStorage.getItem(storeName))}catch{broken=true}
 if(!state)state={index:0,players:[fresh('Player 1')]};
 let player=state.players[state.index];done=new Set(player.checked);
-function write(){
- try{if(broken)throw Error();localStorage.setItem(storeName,JSON.stringify(state));$('#storage').textContent='Autosaved in this browser · Export before switching devices or moving the file.'}
- catch{$('#storage').textContent='Storage unavailable. Export a save before closing.'}
+let lastSave;try{lastSave=localStorage.getItem(storeName)}catch{}
+ function write(){
+ try{if(broken)throw Error();
+ const current=localStorage.getItem(storeName);
+ if(current!==lastSave){
+ const prior=JSON.parse(lastSave),latest=JSON.parse(current);
+ if(!prior||!latest||latest.players.length!==prior.players.length)throw Error();
+ for(let i=0;i<prior.players.length;i++){
+ const old=prior.players[i],newer=latest.players[i];
+ if(i!==state.index){state.players[i]=newer;continue}
+ if(newer.created!==old.created||JSON.stringify([old.checked,old.points])!==JSON.stringify([newer.checked,newer.points]))throw Error();
+ const events=[...player.events,...newer.events];
+ player.events=[...new Map(events.map(e=>[JSON.stringify(e),e])).values()].sort((a,b)=>b.time.localeCompare(a.time)).slice(0,100)
+ }
+ }
+ const value=JSON.stringify(state);localStorage.setItem(storeName,value);lastSave=value;$('#saveAlert')?.remove();$('#storage').textContent='Autosaved in this browser · Export before switching devices or moving the file.'}
+ catch{const warn=$('#saveAlert')||line(document.body,'div','');warn.id='saveAlert';document.body.prepend(warn);warn.textContent='Changes not saved. Another tab may have updated this profile or storage may be full. Export your progress before reloading. ';line(warn,'button','Export save').onclick=()=>$('#export').click();$('#storage').textContent='Export before closing.'}
 }
 function report(action,item){player.events.unshift({action,item,time:now()});player.events.length=Math.min(100,player.events.length);write()}
 function save(action,item){player.checked=[...done];report(action,item)}
@@ -245,9 +320,10 @@ function badges(set){return [['First step',count('Story',set)>=1],['Story regula
 function line(root,tag,text){const x=document.createElement(tag);x.textContent=text;root.append(x);return x}
 function dashboard(){
  const players=$('#players');players.replaceChildren();state.players.forEach((p,i)=>players.add(new Option(p.name,i)));players.value=state.index;
- $('#title').textContent='Your progress';
+ $('#title').textContent=player.name+' · Progress';
+ if(!$('#saveNote')){const note=document.createElement('p');note.id='saveNote';note.textContent='Checks save automatically for the selected player on this browser. Use + Player for another person. Export before clearing browser data or moving devices. Import creates a separate profile.';$('#title').after(note)}
  $('#metrics').replaceChildren();for(const k of categories){let a=count(k,done),b=db.data.filter(d=>d.k===k).length;
- let btn=line($('#metrics'),'button',k);line(btn,'strong',a+' / '+b);let meter=line(btn,'progress','');meter.max=b;meter.value=a;btn.onclick=()=>{tab=k;$('#search').value='';$('#chapter').value='';$('#risk').checked=false;report('Opened',k);render();$('#tabs').scrollIntoView()}}
+ let btn=line($('#metrics'),'button',tabLabels[k]||k);line(btn,'strong',a+' / '+b);let meter=line(btn,'progress','');meter.max=b;meter.value=a;btn.onclick=()=>{tab=k;$('#search').value='';$('#chapter').value='';$('#risk').checked=false;report('Opened',k);render();$('#tabs').scrollIntoView()}}
  const next=db.data.slice().sort(guideSort).find(d=>d.k==='Story'&&!done.has(d.t));
  $('#next').textContent=(next?'First unchecked story entry · Ch '+next.c+' / '+next.t:'Story list checked')+' — '+badges(done);
  $('#saved').textContent='Checkpoints ('+player.points.length+') · Guide progress only';
@@ -260,7 +336,7 @@ function insert(p){if(box.disabled)return alert('Wait for the AI response first.
 $('#new').onclick=()=>{const name=prompt('New player name')?.trim().slice(0,40);if(name)insert(fresh(name))};
 function snapshot(name){player.points.unshift({name,time:now(),checked:[...done]})}
 $('#checkpoint').onclick=()=>{const name=prompt('Name this checkpoint')?.trim().slice(0,60);if(name){snapshot(name);report('Checkpoint',name);dashboard();$('#saved').parentNode.open=true}};
-$('#export').onclick=()=>{const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,name:player.name,checked:player.checked,points:player.points})],{type:'application/json'}));link.download='ViceAtlas-'+player.name.replace(/[^a-z0-9]/gi,'_')+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1500);report('Exported','Progress')};
+$('#export').onclick=()=>{const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,name:player.name,checked:player.checked,points:player.points})],{type:'application/json'}));link.download='ViceAtlas-'+player.name.replace(/[^a-z0-9]/gi,'_')+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1500);if(!$('#saveAlert'))report('Exported','Progress')};
 $('#import').onclick=()=>$('#upload').click();
 $('#upload').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value='';try{
  if(f.size>4000000)throw Error();let obj=JSON.parse(await f.text());if(obj.version!==1||typeof obj.name!=='string'||!Array.isArray(obj.points))throw Error();
@@ -281,7 +357,7 @@ function render(){dashboard();$("#spoiler").checked=safe();
  $('#status').textContent=rows.length+' entries · '+rows.filter(d=>done.has(d.t)).length+' checked here · '+(safe()?'Spoiler-free hints':'Full details');
  $('#cards').innerHTML=rows.map(d=>'<article class="'+(done.has(d.t)?'done':'')+'"><b>'+d.k.toUpperCase()+(d.c?' / CH '+d.c:'')+(d.parent?' / '+d.parent:'')+'</b><label><input type="checkbox" data-id="'+db.data.indexOf(d)+'" '+(done.has(d.t)?'checked':'')+'>'+d.t+'</label><p>'+md.utils.escapeHtml(note(d).replace(' | ',' · '))+'</p>'+links(d.s)+'<div class="row"><button data-ask="'+db.data.indexOf(d)+'">Ask V ↗</button>'+(d.n.includes(' | ')&&safe()?'<button data-hint="'+db.data.indexOf(d)+'">Next hint</button>':'')+'</div></article>').join('')||'<p>No matches. Try All or clear the chapter filter.</p>';decorate();
 }
-$('#tabs').onclick=e=>{if(e.target.tagName==='BUTTON'){tab=e.target.textContent;report('Opened',tab);$('#cards').scrollTop=0;render()}};
+$('#tabs').onclick=e=>{if(e.target.tagName==='BUTTON'){tab=e.target.dataset.kind||e.target.textContent;report('Opened',tab);idx.scrollTop=0;$('#cards').scrollTop=0;render()}};
 for(const el of [$('#search'),$('#chapter'),$('#risk')])el.oninput=()=>{render();$('#cards').scrollTop=0};
 $('#cards').onchange=e=>{if(!e.target.hasAttribute('data-id'))return;let t=db.data[e.target.dataset.id].t;if(e.target.checked)done.add(t);else done.delete(t);save(done.has(t)?'Checked':'Unchecked',t);render()};
 $('#chat').onclick=()=>{box.focus();box.scrollIntoView({block:'center'})};
@@ -297,7 +373,7 @@ if(/easter|secret|myster/.test(q))group.push('Secrets','Hidden');
 const matchCount=d=>{const text=corpus(d);return words.filter(w=>text.includes(w)).length};
 const ranked=db.data.map(d=>[d,(q.includes(normalize(d.t))?50:0)+(selected===d?8:0)+(group.includes(d.k)?5:0)+matchCount(d)+(/missable/.test(q)&&/missable|point of no return/i.test(d.n)?10:0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,10).map(x=>x[0]);
 
-return 'Partial guide. No ranking implies chronology. '+JSON.stringify(ranked.map(d=>[d.k,d.c||'unspecified chapter',d.t,d.parent,note(d),safe()?(d.fields?[d.fields.Trigger,d.fields.Location,d.fields.Characters,d.fields.Time,d.fields.Objectives.split('\n')[0]]:null):[d.fields,d.notes,d.status,d.related,d.walk?.map(v=>v[1]),d.aside,d.px?.route,d.px?.tip,d.px?.needs,d.px?.description,d.px?.inscription,d.px?.inlineNotes,d.px?.buttons,d.px?.notice,d.px?.closing],done.has(d.t)?'checked':'unmarked']));
+return 'Partial guide. No ranking implies chronology. '+JSON.stringify(ranked.map(d=>[d.k,d.c||'unspecified chapter',d.t,d.parent,d.access,note(d),safe()?(d.fields?[d.fields.Trigger,d.fields.Location,d.fields.Characters,d.fields.Time,d.fields.Objectives.split('\n')[0]]:null):[d.fields,d.notes,d.status,d.related,d.walk?.map(v=>v[1]),d.aside,d.px?.route,d.px?.tip,d.px?.needs,d.px?.description,d.px?.inscription,d.px?.inlineNotes,d.px?.buttons,d.px?.notice,d.px?.closing],done.has(d.t)?'checked':'unmarked']));
 }
 $('#spoiler').onchange=()=>{if(box.disabled){$('#spoiler').checked=safe();return}$('footer input').click()};
 render();
@@ -722,28 +798,33 @@ function brief(pad,d){
 
 function classicTasks(d){return (d.fields?.Objectives||'').split('\n').map((v,i)=>({v,id:'task|'+d.t+'|'+i+'|'+v})).filter(t=>t.v.trim())}
 function choose(d){active=d;rail.classList.remove('open');report('Viewed',d.t);paint();window.scrollTo(0,0)}
-function gotoTitle(t){const target=db.data.find(x=>x.t===t);if(!target)return;if(!inGuideTab(target,tab))tab=target.guideOrder!=null?'Missions':target.k;$('#chapter').value='';$('#risk').checked=false;$('#search').value='';active=db.data.find(x=>x.t===t);render();choose(active)}
+function gotoTitle(t){const target=db.data.find(x=>x.t===t);if(!target)return;if(!inGuideTab(target,tab))tab=isMission(target)?'Missions':target.k;$('#chapter').value='';$('#risk').checked=false;$('#search').value='';active=db.data.find(x=>x.t===t);render();choose(active)}
 function paint(){
  queueMicrotask(syncGuideWindow);idx.replaceChildren();cards.replaceChildren();
  for(const [i,d] of visible.entries()){
- if(['Missions','Story','Optional','Side','Hidden'].includes(tab)&&(!i||chapterOf(visible[i-1])!==chapterOf(d))){
- const ch=chapterOf(d),group=visible.filter(x=>chapterOf(x)===ch),n=group.filter(x=>done.has(x.t)).length;
+ if(tab==='All'&&!isMission(d)&&(!i||isMission(visible[i-1]))){const other=line(idx,'div','');other.className='chapterBreak';line(other,'strong','Reference guides')}
+ if(isMission(d)&&(!i||chapterOf(visible[i-1])!==chapterOf(d))){
+ const ch=chapterOf(d),group=visible.filter(x=>isMission(x)&&chapterOf(x)===ch),n=group.filter(x=>done.has(x.t)).length;
  const section=line(idx,'div','');section.className='chapterBreak';
- line(section,'small',(ch===6?'EXTRAS':ch?'CHAPTER '+ch:'OPENING')+'   ·   '+n+' / '+group.length+' DONE');
- line(section,'strong',chapters[ch]);const meter=line(section,'progress','');meter.max=group.length;meter.value=n;meter.setAttribute('aria-label',chapters[ch]+' progress')
+ line(section,'small',(ch>5?'EXTRAS':ch?'CHAPTER '+ch:'OPENING')+'   ·   '+n+' / '+group.length+' DONE');
+ line(section,'strong',chapters[ch]);const meter=line(section,'progress','');meter.max=group.length;meter.value=n;meter.setAttribute('aria-label',chapters[ch]+' progress');if(tab==='All'||tab==='Missions')sectionCounts(section,group)
  }
- const b=line(idx,'button','');line(b,'i',done.has(d.t)&&!reading?'✓':String(i+1).padStart(2,'0'));b.append(document.createTextNode((d.indexTitle||d.t)+(d.k==='Optional'||(tab==='Missions'&&d.k!=='Story')?' · '+d.k:'')));let steps=tasks(d).filter(x=>!x.opt);
+ const b=line(idx,'button','');line(b,'i',done.has(d.t)&&!reading?'✓':String(i+1).padStart(2,'0'));const title=line(b,'span',d.indexTitle||d.t);title.className='entryName';if(isMission(d)){kindTag(title,d);if(d.missable)line(title,'small','Missable')}let steps=tasks(d).filter(x=>!x.opt);
  if(steps.length)line(b,'small',done.has(d.t)?'Done':steps.filter(x=>done.has(x.id)).length+'/'+steps.length);
- b.classList.toggle('chosen',d===active);b.classList.toggle('finished',done.has(d.t));b.title=d.indexTitle||d.t;b.setAttribute('aria-label',(i+1)+' '+b.title);if(d===active)b.setAttribute('aria-current','true');b.onclick=()=>choose(d)
+ b.classList.toggle('chosen',d===active);b.classList.toggle('finished',done.has(d.t));b.title=(d.indexTitle||d.t)+(isMission(d)?' · '+kindLabels[d.k]:'');b.setAttribute('aria-label',(i+1)+' '+b.title);if(d===active)b.setAttribute('aria-current','true');b.onclick=()=>choose(d)
  }
  const d=active;$('#status').textContent=visible.length+' entries';if(!d){line(cards,'p','No matches. Change your search or chapter.');rail.classList.add('open');return}
  const article=line(cards,'article',''),marker=line(article,'input','');marker.hidden=true;marker.dataset.id=db.data.indexOf(d);decorate();
  const review=article.querySelector('details.rich');review.remove();article.replaceChildren();
  const cover=line(article,'div','');cover.className='cover';
  cover.innerHTML='<svg viewBox="0 0 420 150" preserveAspectRatio="none" aria-hidden="true"><path fill="#3f234c" d="M0 150L0 131H66V94H92V127H127V74H143V99H181V52H206V113H236V73H249V37H263V77H289V101H344V69H359V90H397V48H420V150Z"/><path fill="#211b35" d="M0 150V138H117V115H144V132H184V91H215V136H258V112H304V131H333V103H370V118H420V150Z"/><path fill="#1d182f" d="M345 150Q351 82 329 39Q306 35 286 65Q291 37 318 32Q288 24 270 39Q287 9 322 24Q308 3 285 4Q318 -5 332 22Q343 -3 387 10Q354 11 342 27Q377 17 396 50Q364 30 341 36Q369 42 371 78Q358 51 337 44Q359 94 361 150Z"/></svg>';
- line(cover,'small',(d.k==='Story'?'#'+(db.data.filter(x=>x.k==='Story').sort(guideSort).indexOf(d)+1)+'  /  ':'')+d.k.toUpperCase()+(d.c?'   /   CHAPTER 0'+d.c:'')+(d.parent?'   /   '+d.parent:''));
+ const meta=line(cover,'small','');meta.className='tagLine';
+ if(isMission(d)){
+ kindTag(meta,d);const ch=chapterOf(d);
+ meta.append((d.k==='Story'?'#'+(db.data.filter(x=>x.k==='Story').sort(guideSort).indexOf(d)+1)+' · ':'')+(ch&&ch<6?'Chapter '+ch:chapters[ch])+(d.parent?' · '+d.parent:''))
+ }else meta.textContent=d.k.toUpperCase();
  line(cover,'h1',d.indexTitle||d.t);line(cover,'span',d.px?.start||d.fields?.Location||d.parent||'Leonida');
- const pad=line(article,'div','');pad.className='pad';guideTools(pad,d);if(d.px)brief(pad,d);else line(pad,'p',d.n.replaceAll(' | ',' '));if(d.aside&&!d.px)line(pad,'div',d.aside).className='tip';
+ const pad=line(article,'div','');pad.className='pad';guideTools(pad,d);accessPanel(pad,d);if(d.px)brief(pad,d);else if(!d.access)line(pad,'p',d.n.replaceAll(' | ',' '));if(d.aside&&!d.px)line(pad,'div',d.aside).className='tip';
  const ask=line(pad,'button','✦ Ask V about this');ask.onclick=()=>{if(!box.disabled){selected=d;box.value='Help me with '+d.t+'. '+(d.fields&&!done.has(d.t)?'My next objective is '+(tasks(d).find(x=>!x.opt&&!done.has(x.id))?.v||'complete'):'')}show(2);box.focus()};
  if(d.fields){
  const info=line(pad,'details','');line(info,'summary','Mission info & rewards');
@@ -812,10 +893,14 @@ function paint(){
  pad.append(review);$('#status').textContent=visible.length+' entries · '+visible.filter(x=>done.has(x.t)).length+' checked';
 }
 
-render=function(){
- show(0);dashboard();
- $('#tabs').innerHTML=cats.map(k=>'<button class="'+(k===tab?'on':'')+'">'+k+'</button>').join('');
- let q=normalize($('#search').value),c=$('#chapter').value;
+const mobileChapter=$('#chapter').cloneNode(true);mobileChapter.id='mobileChapter';mobileChapter.setAttribute('aria-label','Filter by chapter');browse.before(mobileChapter);
+ mobileChapter.onchange=()=>{$('#chapter').value=mobileChapter.value;render();idx.scrollTop=0;rail.classList.add('open')};
+ $('#chapter').addEventListener('input',()=>idx.scrollTop=0);
+ render=function(){
+ show(0);dashboard();mobileChapter.value=$('#chapter').value;
+ const tabs=$('#tabs');const oldScroll=tabs.scrollLeft;tabs.replaceChildren();
+ for(const k of cats){const button=line(tabs,'button',tabLabels[k]||k);button.dataset.kind=k;button.classList.toggle('on',tab===k);button.setAttribute('aria-pressed',tab===k)}tabs.scrollLeft=oldScroll;const activeTab=tabs.querySelector('.on');if(activeTab){const r=activeTab.getBoundingClientRect(),bounds=tabs.getBoundingClientRect();if(r.left<bounds.left||r.right>bounds.right)tabs.scrollLeft+=r.left-bounds.left-8}
+  let q=normalize($('#search').value),c=$('#chapter').value;
  visible=db.data.filter(d=>inGuideTab(d,tab)&&(!c||chapterOf(d)==c)&&(!$('#risk').checked||d.missable===true)&&corpus(d).includes(q));
  visible.sort(guideSort);if(!visible.includes(active))active=visible.find(d=>!done.has(d.t)&&tasks(d).some(x=>done.has(x.id)))||visible.find(d=>!done.has(d.t))||visible[0];paint();
 }
@@ -977,4 +1062,40 @@ browse.innerHTML=svg('M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0M15 15L21 21')+'Find a
 const sync=()=>{const on=rail.classList.contains('open');browse.setAttribute('aria-expanded',on);browse.lastChild.textContent=on?'Close mission list':'Find a mission'};
 new MutationObserver(sync).observe(rail,{attributes:true,attributeFilter:['class']});sync();
 })();
-</script>
+</script><style>#guide .kindTag,#guide #index .typeCounts button{display:inline-flex;width:fit-content;max-width:100%;font:650 10.5px/1.35 "Segoe UI",system-ui;letter-spacing:.02em;border-radius:6px;padding:3px 7px;color:var(--kind);background:color-mix(in srgb,var(--kind) 11%,#181827);border:1px solid color-mix(in srgb,var(--kind) 19%,transparent);margin:0}
+.typeStory{--kind:#ffabcb}.typeOptional{--kind:#ffd194}.typeSide{--kind:#83e5d1}.typeHidden{--kind:#ceafff}.typeSecrets{--kind:#96cdff}.typeErrands{--kind:#d6eaa5}
+#guide #index .typeCounts{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0 1px}
+#guide #index .typeCounts button{padding:6px 8px;font-size:11px}
+#guide #index .typeCounts button:hover{border-color:var(--kind)}
+#guide #index .entryName{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;overflow-wrap:anywhere}
+#guide #index button:has(.entryName){padding-block:10px}
+#guide .cover .kindTag{font-size:11px;margin-right:9px;vertical-align:middle;padding:4px 8px}
+#guide .cover .tagLine{display:flex;align-items:center;flex-wrap:wrap;gap:6px;letter-spacing:.06em;position:relative;z-index:1;width:fit-content;max-width:100%}
+#guide #index .chapterBreak{margin-top:12px;border-top:1px solid #ffffff14}
+#guide #index .chapterBreak:first-child{margin-top:0;border-top:0}
+body.reading #guide #index .entryName{display:none}
+#guide #mobileChapter{display:none}
+@media(max-width:760px){
+#guide #mobileChapter{display:block;width:100%;max-width:100%;min-width:0;background:#1a1c2b;color:#e3e4ee;border:1px solid #ffffff16;border-radius:12px;padding:10px 12px;font:500 14px system-ui;height:44px;margin-bottom:9px}
+#guide #rail #chapter{display:none}
+#guide #rail .row{grid-template-columns:minmax(0,1fr) auto}
+#guide #rail #search{grid-column:1}
+#guide #index .typeCounts button{min-height:34px}
+#guide .cover .tagLine{font-size:10px}
+body.reading #guide #mobileChapter{display:none}
+}
+#guide .accessPanel{display:block;margin:0 0 22px;padding:16px;border:1px solid #504368;background:linear-gradient(115deg,#302642,#202037);border-radius:15px;text-align:left}
+#guide .accessPanel small{font-size:12px;color:#d2c4e7;display:block;line-height:1.5}
+#guide .accessPanel small:first-child{letter-spacing:.12em;font-weight:700;font-size:11px;color:#d6aeff}
+#guide .accessPanel h3{font-size:19px;line-height:1.3;margin:6px 0}
+#guide .accessPanel b{font-size:13px;color:#9ae6d6}
+#guide .accessPanel p{margin:9px 0;font-size:15px;line-height:1.55;color:#e5e4f4}
+#guide .accessPanel button{margin-top:12px;max-width:100%;text-align:left;white-space:normal;font-size:13px}
+#saveNote{font-size:13px;color:#bdc3d7;line-height:1.55;margin:10px 0 16px}
+#saveAlert{position:sticky;top:0;z-index:5001;background:#412c26;color:#ffe1bd;padding:12px;border-radius:10px;font-size:14px}
+#guide #index button .entryName{color:#f0eff9;text-align:left;line-height:1.35;letter-spacing:0;font-size:14px;font-weight:550}
+#guide #index button.chosen .entryName{color:#ffb2d0}
+#guide #index button .entryName small{color:#ffcd87;margin:0}
+#guide #index .typeCounts button{margin:0}
+#guide #index .typeCounts{gap:6px}
+</style>
