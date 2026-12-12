@@ -1,0 +1,54 @@
+name: Vice Atlas Pages
+on:
+  workflow_dispatch:
+    inputs:
+      public_demo:
+        description: "Publish the browser demo key to visitors (leave unchecked to switch off)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write
+concurrency:
+  group: vice-atlas-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    environment: github-pages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare public browser build
+        env:
+          PUBLIC_DEMO: ${{ inputs.public_demo }}
+          DEMO: ${{ inputs.public_demo && secrets.ROUTR_PUBLIC_DEMO || '' }}
+        run: |
+          mkdir site
+          cp index.html Third-party-notices.txt site/
+          python - <<'PY'
+          from pathlib import Path
+          import os,json
+          if os.environ['PUBLIC_DEMO']=='true':
+              value=os.environ['DEMO']
+              assert value
+              p=Path('site/index.html')
+              text=p.read_text()
+              marker="const key=''; // PUBLIC_DEMO"
+              assert text.count(marker)==1
+              p.write_text(text.replace(marker,'const key='+json.dumps(value)+';'))
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        id: upload
+        with:
+          path: site
+          retention-days: 1
+      - uses: actions/deploy-pages@v4
+      - name: Remove temporary build archive
+        if: always() && steps.upload.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method DELETE repos/${{ github.repository }}/actions/artifacts/${{ steps.upload.outputs.artifact_id }}
