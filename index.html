@@ -1129,15 +1129,16 @@ function overview(header,d){
  }
  const uniqueBonus=items=>[...new Map(items.filter(Boolean).map(v=>[v.toLowerCase().replace(/[^a-z0-9]/g,''),v])).values()];
  const prizes=uniqueBonus([f.reward||m.Rewards,g.payout,a.Unlocks]);
+ const award=g.award||f.award;
+ const pair=line(header,'div','');pair.className='bonusPair';
  if(prizes.length){
- const reward=line(header,'div','');reward.className='atlasBonus';
+ const reward=line(pair,'div','');reward.className='atlasBonus';
  line(reward,'strong','🎁  Rewards & unlocks');
  for(const prize of prizes)line(reward,'p',prize)
  }
- const award=g.award||f.award;
  if(award){
  const name=award.split(' · ')[0],slug=name.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/-$/,'');
- const link=line(header,'a','');link.className='atlasBonus trophyLink';
+ const link=line(pair,'a','');link.className='atlasBonus trophyLink';
  link.href='https://vifieldguide.com/trophies/#'+slug;link.target='_blank';link.rel='noopener noreferrer';
  line(link,'strong','🏆  Achievement'+(f.award?' · '+f.award.split(' · ')[0]:''));
  line(link,'div',award+' ↗');link.title='View achievement requirements'
@@ -1208,8 +1209,8 @@ function paint(){
  meta.append((d.k==='Story'?'#'+(db.data.filter(x=>x.k==='Story').sort(guideSort).indexOf(d)+1)+' · ':'')+(ch&&ch<6?'Chapter '+ch:chapters[ch])+(d.parent?' · '+d.parent:''))
  }else meta.textContent=d.k.toUpperCase();
  line(cover,'h1',d.indexTitle||d.t);line(cover,'span',d.px?.start||d.fields?.Location||d.parent||'Leonida');
- const pad=line(article,'div','');pad.className='pad';guideTools(cover,d);fieldPhoto(pad,d);fieldIntel(pad,d);campaignFacts(pad,d);beginnerNote(pad,d);accessPanel(pad,d);if(d.px)brief(pad,d);else if(!d.access)line(pad,'p',d.n.replaceAll(' | ',' '));if(d.aside&&!d.px)line(pad,'div',d.aside).className='tip';
- const overviewBox=pad.querySelector('.brief');
+ const pad=line(article,'div','');pad.className='pad';guideTools(cover,d);fieldPhoto(pad,d);fieldIntel(pad,d);campaignFacts(pad,d);accessPanel(pad,d);if(d.px)brief(pad,d);else if(!d.access)line(pad,'p',d.n.replaceAll(' | ',' '));if(d.aside&&!d.px)line(pad,'div',d.aside).className='tip';
+ const overviewBox=pad.querySelector('.brief');beginnerNote(overviewBox||pad,d);
  if(overviewBox)for(const child of [...pad.children])if(child.matches('.beginnerNote,.campaignSources'))overviewBox.append(child);
  if(d.fields){
  const info=line(pad,'details','');line(info,'summary',isMission(d)?'Mission info & rewards':'Guide details');
@@ -1302,9 +1303,12 @@ const extraGuides=line($('#sources').parentNode,'div','');extraGuides.className=
 
 function beginnerNote(pad,d){
  const tip=starterTips.find(row=>row.slice(2).includes(d.t));if(!tip)return;
- const note=line(pad,'aside','');note.className='beginnerNote';
- line(note,'small','STARTER TIP');line(note,'strong',tip[0]);line(note,'p',tip[1]);
- for(const t of tip.slice(2))if(t!==d.t)line(note,'button',t+' →').onclick=()=>gotoTitle(t)
+ let note=pad.querySelector('.guideHint');
+ if(!note){note=line(pad,'aside','');note.className='atlasBonus guideHint';line(note,'strong','💡  Tips')}
+ if(![...note.querySelectorAll('p')].some(el=>normalize(el.textContent)===normalize(tip[1]))){
+ line(note,'div',tip[0]).className='starterTitle';line(note,'p',tip[1])
+ }
+  for(const t of tip.slice(2))if(t!==d.t)line(note,'button',t+' →').onclick=()=>gotoTitle(t)
 }
 function resumeStory(section,group){
  const story=group.filter(d=>d.k==='Story');
@@ -1761,4 +1765,12 @@ html[data-scale] #guide #cards .questText span{padding:0;background:none}
 #guide #cards .brief .trophyLink{background:linear-gradient(110deg,#422d1e,#302337);color:#ffdf91;border-color:#e8b85699;text-decoration:none}
 #guide #cards .brief .trophyLink div{font-weight:700;margin-top:6px;color:#fff5db}
 #guide #cards .brief .trophyLink:hover{border-color:#ffdf91}
-</style><style>#guide #cards .cover .guideTools .askHere{font-size:16px}</style>
+</style><style>#guide #cards .cover .guideTools .askHere{font-size:16px}</style><style>
+ #guide #cards .brief .bonusPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(7px,1.5vw,14px);margin:14px 0}
+ #guide #cards .brief .bonusPair:empty{display:none}
+ #guide #cards .brief .bonusPair .atlasBonus{margin:0;min-width:0;padding:clamp(9px,1.6vw,16px);line-height:1.45}
+ #guide #cards .brief .bonusPair .atlasBonus:only-child{grid-column:1/-1}
+ #guide #cards .guideHint .starterTitle{font-weight:650;margin-top:12px}
+ #guide #cards .guideHint button{margin:8px 5px 0 0}
+ @media(max-width:520px){#guide #cards .brief .bonusPair .atlasBonus :is(strong,p,div){font-size:calc(var(--guide-size,16px) * .85);line-height:1.45}}
+ </style>
