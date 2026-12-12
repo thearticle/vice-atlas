@@ -218,7 +218,7 @@ function sectionCounts(section,group){
  tag.onclick=()=>{tab=type;if(listChapter(entries[0])!==8)$('#chapter').value=String(chapterOf(entries[0]));render();idx.scrollTop=0;rail.classList.add('open')}
  }
 }
-const safe=()=>false, cats=['All','Missions','Start here','Story','Optional','Side','Errands','Hidden','Secrets','Money','Cars','Places','Endings','Goals'];
+const safe=()=>false, cats=['All','Missions','Story','Optional','Side','Errands','Hidden','Secrets','Money','Cars','Places','Endings','Goals'];
 const chapters=['Prologue','Just Like Paradise','Paradise Lost','T**s Ass Drug Money','Vice City, Baby','Top of the World, Ma','Any chapter','Chapter unconfirmed'];
  chapters.forEach((name,i)=>$('#chapter').add(new Option(i&&i<6?i+' · '+name:name,i)));
 const normalize=s=>s.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -383,7 +383,7 @@ return (/beginner|start here|first playthrough|starter tips/.test(q)?'Vice Atlas
 $('#spoiler').onchange=()=>{if(box.disabled){$('#spoiler').checked=safe();return}$('footer input').click()};
 render();
 
-function bubble(role,value){const el=document.createElement('article'),tag=document.createElement('b');tag.textContent=role;el.className=role==='YOU'?'me':'';el.append(tag,document.createTextNode(value));$('#log').append(el);if(!floatMode)$('form').scrollIntoView({block:'nearest'});return el.lastChild}
+function bubble(role,value){const el=document.createElement('article'),tag=document.createElement('b');tag.textContent=role;el.className=role==='YOU'?'me':'';if(role!=='YOU')el.append(tag);else el.setAttribute('aria-label','Your message');el.append(document.createTextNode(value));$('#log').append(el);if(!floatMode)$('form').scrollIntoView({block:'nearest'});return el.lastChild}
 $('footer button').onclick=()=>location.reload();
 for(const btn of document.querySelectorAll('nav button'))btn.onclick=()=>{box.value=btn.dataset.q;box.focus()};
 $('form').onsubmit=async e=>{
@@ -719,6 +719,106 @@ const chatStyles=`
 #log article button,body.chatDock article button{width:auto;display:inline-block;padding:6px 10px;font-size:12px;margin:8px 0 0}
 body.chatDock{font-size:13px}body.chatDock article{font-size:13px;padding:11px 12px}body.chatDock main{min-width:0}
 @media(max-width:600px){#log article{font-size:13.5px;padding:12px}body.chatDock input{font-size:16px}}
+#log,body.chatDock main{padding-inline:11px}
+#log article,body.chatDock article{
+ --fill:#26293d;position:relative;overflow:visible;background:var(--fill);color:#f4f4fc;
+ width:fit-content;box-sizing:border-box;max-width:94%;margin:14px auto 14px 0;
+ padding:11px 14px;border:0;border-radius:16px 16px 16px 4px;text-align:left;
+ font-size:var(--reply-size,14px);line-height:1.55;overflow-wrap:anywhere;
+}
+#log article.me,body.chatDock article.me{
+ --fill:#502f53;margin:14px 0 14px auto;border-radius:16px 16px 4px 16px;text-align:right;max-width:86%;
+}
+#log article:after,body.chatDock article:after{content:"";position:absolute;bottom:0;left:-8px;width:13px;height:15px;background:var(--fill);clip-path:polygon(0 100%,100% 0,100% 100%);pointer-events:none}
+#log article.me:after,body.chatDock article.me:after{left:auto;right:-8px;transform:scaleX(-1)}
+#log .rich .gridScroll table,body.chatDock .rich .gridScroll table{font-size:.95em}
+#log .rich code,body.chatDock .rich code{font-size:.92em}
+#log article .rich,body.chatDock article .rich{max-width:100%}
+.fontSize{display:flex;align-items:center;justify-content:center;gap:9px;color:#deddf0;font:600 14px/1.2 system-ui;max-width:100%;padding:4px 0}
+main>.fontSize{width:min(100%,340px);margin:16px 0 12px auto}
+.fontSize input[type=range]{width:auto;min-width:45px;flex:1;padding:0;margin:0;accent-color:#fc98c1;height:30px;cursor:pointer;border:none;background:transparent}
+.fontSize input[type=number]{box-sizing:border-box;flex:none;width:64px;min-width:0;height:34px;font:16px system-ui;text-align:center;color:white;background:#171827;border:1px solid #504b66;padding:2px;border-radius:8px}
+.fontSize small{font:12px system-ui;letter-spacing:0;color:#c8c7d9}
+body.chatDock header{padding:0 12px 6px}
+body.chatDock header>strong{margin-top:7px;font-size:12px;color:#cbc9de}
+body.chatDock .dragHeight{display:flex;height:26px;justify-content:center;align-items:center;touch-action:none;cursor:ns-resize;user-select:none;-webkit-user-select:none}
+.dragHeight:before{content:"";width:62px;height:5px;background:#aaa4c2;border-radius:5px}
+.dragHeight:active:before,.dragHeight:hover:before{background:#ff99c6}
+body.chatDock main{padding-top:0;padding-bottom:0}
+body.chatDock header:not(:has(.dragHeight)){padding-top:9px}
+@media(max-height:380px){body.chatDock header>strong{display:none}body.chatDock .dragHeight{height:21px}body.chatDock .fontSize{padding:1px 0}body.chatDock header{padding-bottom:2px}}
+@media(max-width:355px){body.chatDock nav{gap:4px}body.chatDock nav button{font-size:11px;padding:8px 5px}}
+#preferences{display:flex;align-items:center;gap:5px;position:relative;width:auto}
+body>header #preferences button{display:grid;place-items:center;min-height:36px;width:36px;padding:0;border:1px solid #ffffff24;border-radius:11px;color:#eee8fb;font:600 14px system-ui;background:#202031}
+body>header #preferences button[aria-expanded=true]{color:#ff91be;border-color:currentColor}
+#guideSize{position:absolute;z-index:5002;top:45px;left:0;box-sizing:border-box;width:285px;background:#202132;border:1px solid #49485c;box-shadow:0 12px 34px #0004;border-radius:14px;padding:14px;font:600 14px system-ui}
+#guideSize[hidden]{display:none}
+#guideSize label{display:flex;align-items:center;gap:9px}
+#guideSize input[type=range]{padding:0;flex:1;min-width:0;accent-color:#e06195;height:36px}
+#guideSize input[type=number]{width:66px;font-size:16px;padding:6px}
+@media(max-width:900px){#guideSize{left:50%;transform:translateX(-50%);width:min(270px,88vw)}body>header{column-gap:8px}body>header #players{max-width:calc(100% - 228px);min-width:62px;padding-inline:6px}}
+@media(max-width:365px){body>header strong{font-size:17px}body>header #preferences button{width:32px;min-height:34px}body>header #players{max-width:calc(100% - 194px)}}
+html[data-size] #guide :is(.pad p,.briefGrid dd,.info,.stepBody p,.jumps button,.tip,.beginnerNote p,.accessPanel p,.loot span),
+html[data-size] #guide #index .entryName,html[data-size] #guide .pad .stepBody .inputsGuide p,html[data-size] #dash p{font-size:var(--guide-size)!important;line-height:1.55}
+html[data-size] #guide .walkCard .step{font-size:calc(var(--guide-size) + 1px)}
+html[data-size] body.reading #guide #index .entryName{display:none}
+html.light{color-scheme:light;background:#f5f5fa}
+html.light body{background:#f5f5fa;color:#222337}
+.light body>header{border-color:#dfdfea}
+.light body>header strong{color:#242538}
+.light body>header strong span,.light main h1 span{color:#b12660}
+.light body>header>div button{color:#454761}
+.light body>header>div button.active{color:#a32256;background:#f9dfea}
+.light body>header #preferences button,.light #guideSize,.light #players,.light :is(button,input,select,form,article,dialog){background:#fff;color:#28283f;border-color:#dcddea}
+.light :is(a,summary){color:#126457}
+.light #guide #tabs button,.light #guide #browse,.light #guide #mobileChapter,.light #guide #chapter,.light #guide #search{background:#fff;color:#313247;border-color:#dbdbea}
+.light #guide #tabs button.on,.light #album button.on,.light button.on{background:#a92659;color:#fff}
+.light #guide #rail,.light #guide #cards article,.light #dash,.light #owner,.light main nav button{background:#fff;color:#25263b;border-color:#dedfeb}
+.light #guide #index button,.light #guide #index .entryName,.light #guide #index .chapterBreak strong,.light #guide #index button .entryName{color:#33344b}
+.light #guide #index button.chosen,.light #guide #index button:hover{background:#fae8f1}
+.light #guide #index button.chosen .entryName,.light #guide #index button.chosen i{color:#9f2057}
+.light #guide #index .chapterBreak{border-color:#e6e6f1}
+.light #guide #rail #status,.light #guide #index .entryName .accessHint,.light #guide #index i,.light :is(#saveNote,#storage,#album small,footer,body>small){color:#595c78}
+.light #guide .cover,.light #guide .cover h1,.light #guide .cover span:not(.kindTag){color:#fff}
+.light #guide .briefGrid{background:#dfe0ee;border-color:#dfe0ee}
+.light #guide .briefGrid div,.light #guide .walkCard,.light #guide .inputsGuide,.light #metrics button{background:#f6f7fc;border-color:#dcddeb;color:#27293e}
+.light #guide .briefGrid dt,.light #guide .info span,.light #guide .inputsGuide small,.light #guide .pad details{color:#62657b}
+.light #guide .pad :is(p,dd),.light #guide .walkCard .step,.light #guide .pad .info,.light #guide .pad .stepBody,.light #guide .beginnerNote strong{color:#24263c}
+.light #guide .pad :is(.tip,.loot,.afterScene,.accessPanel,.beginnerNote,blockquote),.light #guide .pad .tip p{background:#edf5f5;color:#204342;border-color:#a8d1cb}
+.light #guide .pad :is(.tip,.loot,.accessPanel,.beginnerNote,.afterScene) :is(small,b,h3,span),.light #guide .brief>b,.light #guide .jumps>b,.light #guide #index .chapterBreak :is(small,button.resumeStory),.light #dash small,.light main nav b{color:#17655d}
+.light #guide .walkCard .step.current,.light #guide .jumps button.current{background:#fce7f1;color:#87254e}
+.light #guide .walkCard .step.checked{background:#dbf4ec;color:#115849}
+.light #guide .jumps button,.light #guide .pad .row button,.light #guide .pad .stepBody+.stepBody{border-color:#e3e3ef}
+.light #guide .guideTools a.fullSource{background:#14675f;color:#fff}
+.light #guide .guideTools button[aria-pressed=true]{background:#fce7f1;color:#922254}
+.light #guide kbd{color:white;background:#34344a}
+.light .fontSize,.light .fontSize small,.light :is(#log,body.chatDock) .rich :is(h1,h2,h3,h4,h5,h6){color:#33344c}
+.light body.chatDock header{background:#eeeef7;color:#222333}
+.light body.chatDock header strong{color:#47485f}
+.light body.chatDock .dragHeight:before{background:#85879e}
+.light #log article,.light body.chatDock article{--fill:#e6e9f4;color:#21233a}
+.light #log article.me,.light body.chatDock article.me{--fill:#f6d9e9;color:#572340}
+.light #log article>b:first-child,.light body.chatDock article>b:first-child{color:#16655d}
+.light .rich :is(strong,li::marker){color:#982759}
+.light .rich .gridScroll th{background:#dedfec;color:#333349}
+.light .rich .gridScroll td{border-color:#cccfe0}
+.light .rich .gridScroll{border-color:#c5c9dc}
+.light .rich summary,.light .rich :not(pre)>code{color:#7b2556}
+.light .fontSize input[type=number]{background:white;color:#282942;border-color:#c6c7d9}
+.light progress::-webkit-progress-bar{background:#d9dae8}
+.light progress::-webkit-progress-value{background:#278474}
+html.light #dash #next,html.light #dash #saved,html.light #album .albHead b,html.light #guide .stepBody small,html.light #guide .waypoint small,html.light #guide .waypoint strong,html.light main .fontSize span{color:#465470}
+html.light #guide .waypoint{background:#fff}
+html.light #guide .waypoint button,html.light #guide .jumps button,html.light #guide #index .chapterBreak .resumeStory{color:#105e59;background:#edf8f6}
+html.light #guide .jumps button span{color:#7c2951}
+html.light #guide .kindTag,html.light #guide #index .typeCounts button{background:#29283d}
+html.light #guide .pyxGrid button small,html.light #guide .pyxGrid button span{color:#fff}
+html.light #guide #rail input::placeholder,html.light input::placeholder{color:#62637a}
+html.light main .fontSize input[type=range],html.light #guideSize input[type=range]{accent-color:#ab295d}
+#guideSize label{margin:8px 0 0}
+body>header #preferences{flex:none}
+@media(max-width:760px){body>header #preferences #guideSize{left:auto;right:-76px;transform:none}}
+@media(max-height:310px){body.chatDock header>nav button{padding-block:5px}body.chatDock form input{padding:5px}body.chatDock .fontSize input[type=number]{height:28px}}
 `;
 line(document.head,'style',chatStyles);
 const floatCSS='*{box-sizing:border-box}body{margin:0;background:#151624;color:#fff;font:15px/1.45 system-ui;display:flex;flex-direction:column;height:100dvh}header{padding:12px;background:#26253a}header>strong{display:block;margin-top:9px}nav,form{display:flex;gap:6px}a{color:#8cebd8}main{overflow:auto;flex:1;padding:9px;overflow-wrap:anywhere}button,input{font:inherit;border:1px solid #464860;border-radius:10px;background:#232739;color:#fff;padding:9px;cursor:pointer}input{flex:1;min-width:0;cursor:text}nav button:last-child{margin-left:auto}main button{display:block;text-align:left;width:100%;margin-bottom:6px}.current,button.on{color:#ffa6ca;border-color:#fd88b5;background:#3b2539}.checked{color:#7de9d1}form{padding:8px}article{padding:10px;margin:6px 0;background:#212335;border-radius:10px;overflow:auto}article.me{background:#322438}article>b:first-child{display:block;color:#7de9d1}table{border-collapse:collapse}td,th{padding:5px;border:1px solid #494960}pre{overflow:auto}form[hidden]{display:none}button:disabled{opacity:.6}';
@@ -748,15 +848,15 @@ new MutationObserver(mirrorV).observe(box,{attributes:true,attributeFilter:['dis
 function syncGuideWindow(){
  const w=floatGuide;if(!w||w.closed)return;
  const doc=w.document,wrap=doc.querySelector('main'),d=active;if(!wrap)return;
- const head=doc.querySelector('header');head.replaceChildren();const nav=line(head,'nav','');
+ const head=doc.querySelector('header');head.replaceChildren();if(dock)resizeTools(head);const nav=line(head,'nav','');
  for(const [mode,title] of [['list','Checklist'],['chat','✦ V']]){
- const b=line(nav,'button',title);b.className=mode===floatMode?'on':'';b.onclick=()=>{floatMode=mode;syncGuideWindow()}
+ const b=line(nav,'button',title);b.className=mode===floatMode?'on':'';b.onclick=()=>{if(mode==='chat'&&!dock){floatChecklist('chat',true);return}floatMode=mode;syncGuideWindow()}
  }
  
  line(nav,'button','Close ×').onclick=closeFloat;
  line(head,'strong',d?.indexTitle||d?.t||'Vice Atlas');updateTools();
  doc.querySelector('form').hidden=floatMode!=='chat';
- if(floatMode==='chat'){mirrorV();return}
+ if(dock)positionDock();if(floatMode==='chat'){fontTools(head);mirrorV();return}
  wrap.replaceChildren();
  if(!d||!d.fields){line(wrap,'p','Select a mission with a checklist.');return}
  if(d.px){const a=line(head,'a','Open full walkthrough ↗');a.href=db.urls[151+d.px.i];a.onclick=e=>{e.preventDefault();readPage(a.href)}}
@@ -767,6 +867,52 @@ function syncGuideWindow(){
  }
  wrap.querySelector('.current')?.scrollIntoView({block:'nearest'})
 }
+let fontPx=14,chatHeight=540;
+try{
+ const saved=JSON.parse(localStorage.getItem('viceAtlas.chatView')||'{}');
+ if(Number.isInteger(saved.font)&&saved.font>=11&&saved.font<=24)fontPx=saved.font;
+ if(Number.isFinite(saved.height))chatHeight=Math.max(265,Math.min(3000,saved.height))
+}catch{}
+function saveChatView(){try{localStorage.setItem('viceAtlas.chatView',JSON.stringify({font:fontPx,height:chatHeight}))}catch{}}
+function applyFont(value){
+ fontPx=Math.min(24,Math.max(11,Math.round(value)||14));
+ for(const doc of [document,floatGuide&&!floatGuide.closed?floatGuide.document:null]){
+ if(!doc)continue;
+ doc.documentElement.style.setProperty('--reply-size',fontPx+'px');
+ for(const el of doc.querySelectorAll('.fontSize input'))if(+el.value!==fontPx)el.value=fontPx
+ }
+}
+function fontTools(root){
+ const group=line(root,'div','');group.className='fontSize';
+ line(group,'span','Aa').title='Chat text size';
+ const range=line(group,'input',''),num=line(group,'input','');
+ range.type='range';num.type='number';num.inputMode='numeric';
+ for(const e of [range,num]){
+ e.min=11;e.max=24;e.step=1;e.value=fontPx;
+ e.setAttribute('aria-label',e===num?'Chat size in pixels':'Chat text size');
+ e.oninput=()=>{if(e.valueAsNumber>=11&&e.valueAsNumber<=24){applyFont(e.valueAsNumber);saveChatView()}};
+ e.onchange=()=>{applyFont(e.valueAsNumber||fontPx);saveChatView()};
+ e.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();e.blur()}}
+ }
+ line(group,'small','px');applyFont(fontPx);return group
+}
+$('#log').before(fontTools(main));
+function resizeTools(head){
+ const handle=line(head,'div','');handle.className='dragHeight';handle.tabIndex=0;
+ handle.setAttribute('role','slider');handle.setAttribute('aria-label','Chat height. Drag up or down');handle.setAttribute('aria-orientation','vertical');
+ handle.title='Drag up or down to resize';
+ let start;
+ handle.onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();handle.setPointerCapture(e.pointerId);start={id:e.pointerId,y:e.screenY,h:dock.offsetHeight}};
+ const resize=h=>{chatHeight=Math.min(Number(handle.getAttribute('aria-valuemax')),Math.max(265,h));positionDock()};
+ handle.onpointermove=e=>{if(start&&start.id===e.pointerId)resize(start.h+start.y-e.screenY)};
+ handle.onlostpointercapture=()=>{start=null;saveChatView()};
+ handle.onkeydown=e=>{if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;e.preventDefault();resize(e.key==='Home'?265:e.key==='End'?3000:dock.offsetHeight+(e.key==='ArrowUp'?30:-30));saveChatView()};
+ handle.ondblclick=()=>{resize(540);saveChatView()};
+}
+document.addEventListener('click',e=>{
+ if(floatMode==='chat'&&dock&&!e.target.closest('#atlasDock,#vLaunch,[data-float]'))closeFloat()
+},true);
+
 function positionDock(){
  if(!dock)return;
  const vv=window.visualViewport, height=vv?.height||innerHeight, width=vv?.width||innerWidth;
@@ -774,7 +920,9 @@ function positionDock(){
  const compact=height<innerHeight-100||height<620;
  const top=(vv?.offsetTop||0)+inset('top')+10;
  const bottom=(vv?.offsetTop||0)+height-inset('bottom')-(compact?14:78);
- const size=Math.min(540,Math.max(100,bottom-top));
+ const maxH=Math.max(100,Math.floor(bottom-top)),size=Math.min(chatHeight,maxH);
+ const handle=dock.contentDocument?.querySelector('.dragHeight');
+ if(handle){handle.setAttribute('aria-valuemax',maxH);handle.setAttribute('aria-valuemin',Math.min(265,maxH));handle.setAttribute('aria-valuenow',size)}
  const w=Math.min(390,width-20);
  Object.assign(dock.style,{height:size+'px',width:w+'px',left:((vv?.offsetLeft||0)+width-w-10)+'px',top:Math.max(top,bottom-size)+'px',right:'auto',bottom:'auto',boxSizing:'border-box'});
  document.body.classList.toggle('typingV',compact);
@@ -787,17 +935,18 @@ window.addEventListener('pageshow',scheduleDock);
 
 async function floatChecklist(mode,inline=false){
  if(floatMode===mode&&floatGuide&&!floatGuide.closed){closeFloat();return}
+ if(mode==='chat'&&floatGuide&&!dock)closeFloat();
  if(!floatGuide||floatGuide.closed){
  let w;
- if(!inline&&!nativeReader&&innerWidth>760&&'documentPictureInPicture'in window)try{w=await documentPictureInPicture.requestWindow({width:398,height:550})}catch{}
+ if(mode!=='chat'&&!inline&&!nativeReader&&innerWidth>760&&'documentPictureInPicture'in window)try{w=await documentPictureInPicture.requestWindow({width:398,height:550})}catch{}
  if(!w){dock=line(document.body,'iframe','');dock.id='atlasDock';dock.title='Vice Atlas floating companion';positionDock();w=dock.contentWindow}
- floatGuide=w;const doc=w.document;doc.title='Vice Atlas';doc.body.classList.add('chatDock');line(doc.head,'style',floatCSS+chatStyles);
+ floatGuide=w;const doc=w.document;doc.title='Vice Atlas';doc.documentElement.classList.toggle('light',document.documentElement.classList.contains('light'));doc.body.classList.add('chatDock');line(doc.head,'style',floatCSS+chatStyles);
  doc.body.innerHTML='<header></header><main></main><form><input aria-label="Message V" placeholder="Ask V…" maxlength="2000" required><button>Send</button></form>';
  const input=doc.querySelector('input');input.value=draft;input.onfocus=input.onblur=()=>{scheduleDock();setTimeout(scheduleDock,340)};input.oninput=()=>draft=input.value;
  doc.querySelector('form').onsubmit=e=>{e.preventDefault();if(box.disabled||!input.value.trim())return;selected=active;box.value=input.value;if(key)input.value=draft='';$('form').requestSubmit()};
  w.addEventListener('pagehide',()=>{if(floatGuide===w){floatGuide=null;floatMode='';updateTools()}})
  }
- floatMode=mode;syncGuideWindow();if(mode==='chat')floatGuide.document.querySelector('input').focus()
+ floatMode=mode;syncGuideWindow();if(mode==='chat')floatGuide.document.querySelector('form input').focus()
 }
 viewer.addEventListener('click',e=>{if(!e.target.closest('img,button,a,.scene,.supplied'))viewer.close()});
 function showNumbers(){
@@ -842,7 +991,7 @@ function paint(){
  const section=line(idx,'div','');section.className='chapterBreak';
  line(section,'small',(ch===8?'ALL CHAPTERS':ch>5?'EXTRAS':ch?'CHAPTER '+ch:'OPENING')+'   ·   '+n+' / '+group.length+' DONE');
  const heading=ch===8?(tab==='Hidden'?'Secret missions':tab==='Secrets'?'Easter eggs':'Secret missions & Easter eggs'):chapters[ch];
- line(section,'strong',heading);const meter=line(section,'progress','');meter.max=group.length;meter.value=n;meter.setAttribute('aria-label',heading+' progress');if(tab==='All'||tab==='Missions')sectionCounts(section,group)
+ line(section,'strong',heading);const meter=line(section,'progress','');meter.max=group.length;meter.value=n;meter.setAttribute('aria-label',heading+' progress');if(tab==='All'||tab==='Missions')sectionCounts(section,group);resumeStory(section,group)
  }
  const b=line(idx,'button','');line(b,'i',done.has(d.t)&&!reading?'✓':String(i+1).padStart(2,'0'));const title=line(b,'span',d.indexTitle||d.t);title.className='entryName';if(isMission(d)){kindTag(title,d);if(listChapter(d)===8){const when=line(title,'span',d.access?.[0]||chapters[chapterOf(d)]);when.className='accessHint'}if(d.missable)line(title,'small','Missable')}let steps=tasks(d).filter(x=>!x.opt);
  if(steps.length)line(b,'small',done.has(d.t)?'Done':steps.filter(x=>done.has(x.id)).length+'/'+steps.length);
@@ -859,7 +1008,7 @@ function paint(){
  meta.append((d.k==='Story'?'#'+(db.data.filter(x=>x.k==='Story').sort(guideSort).indexOf(d)+1)+' · ':'')+(ch&&ch<6?'Chapter '+ch:chapters[ch])+(d.parent?' · '+d.parent:''))
  }else meta.textContent=d.k.toUpperCase();
  line(cover,'h1',d.indexTitle||d.t);line(cover,'span',d.px?.start||d.fields?.Location||d.parent||'Leonida');
- const pad=line(article,'div','');pad.className='pad';guideTools(pad,d);accessPanel(pad,d);if(d.px)brief(pad,d);else if(!d.access)line(pad,'p',d.n.replaceAll(' | ',' '));if(d.aside&&!d.px)line(pad,'div',d.aside).className='tip';
+ const pad=line(article,'div','');pad.className='pad';guideTools(pad,d);beginnerNote(pad,d);accessPanel(pad,d);if(d.px)brief(pad,d);else if(!d.access)line(pad,'p',d.n.replaceAll(' | ',' '));if(d.aside&&!d.px)line(pad,'div',d.aside).className='tip';
  const ask=line(pad,'button','✦ Ask V about this');ask.onclick=()=>{if(!box.disabled){selected=d;box.value='Help me with '+d.t+'. '+(d.fields&&!done.has(d.t)?'My next objective is '+(tasks(d).find(x=>!x.opt&&!done.has(x.id))?.v||'complete'):'')}show(2);box.focus()};
  if(d.fields){
  const info=line(pad,'details','');line(info,'summary','Mission info & rewards');
@@ -945,36 +1094,28 @@ const mobileChapter=$('#chapter').cloneNode(true);mobileChapter.id='mobileChapte
  ['Check the back door in Chapter 1','Before moving on to Chapter 2, inspect the book on the table near the back door of Jason’s Key Lento home.','Liberty City reference'],
  ['Finish both parts of the table','Place the frame and glass separately. If the second prompt is missing, walk around the table.','Building a Life']
 ];
-const startPanel=line(guideView,'div','');startPanel.id='starter';layout.before(startPanel);
-function renderStarter(){
- startPanel.replaceChildren();
- line(startPanel,'small','VICE ATLAS   /   START HERE');
- line(startPanel,'h1','Your first playthrough');
- line(startPanel,'p','These tips come from the Vice Atlas mission notes. Open a mission to follow its checklist.');
- for(const [name,url] of [['IGN · 67 Tips and Tricks','https://www.ign.com/wikis/gta-6/Beginner%27s_Guide_-_67_Tips_and_Tricks'],['IGN · Walkthrough','https://www.ign.com/wikis/gta-6/Walkthrough']]){
- const a=line(startPanel,'a',name+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer'}
- line(startPanel,'h2','Story walkthrough');
- const route=line(startPanel,'div','');route.className='starterGrid';
- chapters.slice(0,6).forEach((title,ch)=>{
- const group=db.data.filter(d=>d.k==='Story'&&chapterOf(d)===ch).sort(guideSort);
- const b=line(route,'button','');line(b,'small',(ch?'CHAPTER '+ch:'OPENING')+'   ·   '+group.filter(d=>done.has(d.t)).length+' / '+group.length+' DONE');line(b,'strong',title);
- b.onclick=()=>{tab='Story';$('#search').value='';$('#risk').checked=false;$('#chapter').value=String(ch);active=group.find(d=>!done.has(d.t))||group[0];render();choose(active);idx.scrollTop=0}
- });
- line(startPanel,'h2','12 tips for Chapter 1');
- const tips=line(startPanel,'div','');tips.className='starterGrid';
- starterTips.forEach(([title,detail,...targets],i)=>{
- const box=line(tips,'div','');line(box,'small','TIP '+String(i+1).padStart(2,'0'));line(box,'h3',title);line(box,'p',detail);
- for(const t of targets){const b=line(box,'button',(done.has(t)?'✓ ':'')+t+' →');b.onclick=()=>{tab='Missions';gotoTitle(t)}}
- });
-}
+const extraGuides=line($('#sources').parentNode,'div','');extraGuides.className='extraGuides';
+  for(const [name,url] of [['IGN · 67 Tips and Tricks','https://www.ign.com/wikis/gta-6/Beginner%27s_Guide_-_67_Tips_and_Tricks'],['IGN · Walkthrough','https://www.ign.com/wikis/gta-6/Walkthrough']]){
+ const a=line(extraGuides,'a',name+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer'}
 
+function beginnerNote(pad,d){
+ const tip=starterTips.find(row=>row.slice(2).includes(d.t));if(!tip)return;
+ const note=line(pad,'aside','');note.className='beginnerNote';
+ line(note,'small','STARTER TIP');line(note,'strong',tip[0]);line(note,'p',tip[1]);
+ for(const t of tip.slice(2))if(t!==d.t)line(note,'button',t+' →').onclick=()=>gotoTitle(t)
+}
+function resumeStory(section,group){
+ const story=group.filter(d=>d.k==='Story');
+ if(!story.length)return;
+ const next=story.find(d=>!done.has(d.t));
+ const b=line(section,'button',next?(done.has(story[0].t)?'Resume':'Start')+' story →':'Review story →');
+ b.className='resumeStory';b.title=(next||story[0]).t;b.onclick=()=>choose(next||story[0])
+}
 render=function(){
  show(0);dashboard();mobileChapter.value=$('#chapter').value;
  const tabs=$('#tabs');const oldScroll=tabs.scrollLeft;tabs.replaceChildren();
  for(const k of cats){const button=line(tabs,'button',tabLabels[k]||k);button.dataset.kind=k;button.classList.toggle('on',tab===k);button.setAttribute('aria-pressed',tab===k)}tabs.scrollLeft=oldScroll;const activeTab=tabs.querySelector('.on');if(activeTab){const r=activeTab.getBoundingClientRect(),bounds=tabs.getBoundingClientRect();if(r.left<bounds.left||r.right>bounds.right)tabs.scrollLeft+=r.left-bounds.left-8}
-  guideView.classList.toggle('showStarter',tab==='Start here');
- if(tab==='Start here'){if(reading)endRead();renderStarter();return}
- let q=normalize($('#search').value),c=$('#chapter').value;
+  let q=normalize($('#search').value),c=$('#chapter').value;
  visible=db.data.filter(d=>inGuideTab(d,tab)&&(!c||listChapter(d)===8||chapterOf(d)==c)&&(!$('#risk').checked||d.missable===true)&&corpus(d).includes(q));
  visible.sort((a,b)=>Number(!isMission(a))-Number(!isMission(b))||Number(listChapter(a)===8)-Number(listChapter(b)===8)||guideSort(a,b));if(!visible.includes(active))active=visible.find(d=>!done.has(d.t)&&tasks(d).some(x=>done.has(x.id)))||visible.find(d=>!done.has(d.t))||visible[0];paint();
 }
@@ -1177,17 +1318,114 @@ body.reading #guide #mobileChapter{display:none}
  body.typingV #vLaunch{display:none}
  #atlasDock{max-height:none;max-width:none;overflow:hidden}
  </style><style>#guide #index .entryName .accessHint{color:#b7bdd4;font-size:12px;font-weight:400;line-height:1.35}</style><style>
-#guide:not(.showStarter) #starter,#guide.showStarter :is(#layout,#browse,#mobileChapter){display:none!important}
-#guide #starter{padding:clamp(16px,3vw,32px);border:1px solid #ffffff12;border-radius:20px;background:linear-gradient(150deg,#30203b,transparent 420px),#161723}
-#starter small{font-size:11px;font-weight:700;color:#93e6d4;letter-spacing:.09em}
-#starter h1{font-size:clamp(26px,4vw,43px);margin:10px 0;letter-spacing:-.04em}
-#starter h2{font-size:20px;margin:26px 0 14px}
-#starter h3,#starter strong{display:block;font:650 16px/1.4 system-ui;letter-spacing:0;margin:6px 0 0;color:#fff}
-#starter p{font-size:15px;color:#d6d6e6;line-height:1.55;margin:8px 0 15px}
-#starter a,#starter .starterGrid>div button{display:inline-block;margin:4px 6px 0 0;color:#ffb6d5;background:#ffffff06;text-decoration:none;padding:11px 13px;border-radius:11px;border:1px solid #ffffff17;font-size:14px;text-align:left;white-space:normal}
-.starterGrid{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
-#starter .starterGrid>*{border:1px solid #ffffff10;background:#202133;border-radius:15px;padding:16px;text-align:left;white-space:normal}
-#starter :is(a,button):hover{border-color:#ff98c3}
-@media(max-width:960px){.starterGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:580px){.starterGrid{grid-template-columns:1fr}#starter .starterGrid>*{padding:13px}}
-</style>
+ #guide #index .chapterBreak button.resumeStory{width:auto;color:#95ead8;font-weight:600;font-size:13px;padding:8px 0;background:none}
+ #guide .beginnerNote{border-left:3px solid #90dece;background:#1c3036;border-radius:10px;padding:13px 16px;margin:0 0 20px}
+ #guide .beginnerNote small{letter-spacing:.1em;font-size:11px;font-weight:700;color:#9de6dc}
+ #guide .beginnerNote strong{display:block;font:600 16px/1.4 system-ui;letter-spacing:0;margin-top:6px}
+ #guide .beginnerNote p{font-size:14px;line-height:1.55;margin:5px 0;color:#d7e2e7}
+ .extraGuides{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0}
+ </style><style>#preferences{display:flex;align-items:center;gap:5px;position:relative;width:auto}
+body>header #preferences button{display:grid;place-items:center;min-height:36px;width:36px;padding:0;border:1px solid #ffffff24;border-radius:11px;color:#eee8fb;font:600 14px system-ui;background:#202031}
+body>header #preferences button[aria-expanded=true]{color:#ff91be;border-color:currentColor}
+#guideSize{position:absolute;z-index:5002;top:45px;left:0;box-sizing:border-box;width:285px;background:#202132;border:1px solid #49485c;box-shadow:0 12px 34px #0004;border-radius:14px;padding:14px;font:600 14px system-ui}
+#guideSize[hidden]{display:none}
+#guideSize label{display:flex;align-items:center;gap:9px}
+#guideSize input[type=range]{padding:0;flex:1;min-width:0;accent-color:#e06195;height:36px}
+#guideSize input[type=number]{width:66px;font-size:16px;padding:6px}
+@media(max-width:900px){#guideSize{left:50%;transform:translateX(-50%);width:min(270px,88vw)}body>header{column-gap:8px}body>header #players{max-width:calc(100% - 228px);min-width:62px;padding-inline:6px}}
+@media(max-width:365px){body>header strong{font-size:17px}body>header #preferences button{width:32px;min-height:34px}body>header #players{max-width:calc(100% - 194px)}}
+html[data-size] #guide :is(.pad p,.briefGrid dd,.info,.stepBody p,.jumps button,.tip,.beginnerNote p,.accessPanel p,.loot span),
+html[data-size] #guide #index .entryName,html[data-size] #guide .pad .stepBody .inputsGuide p,html[data-size] #dash p{font-size:var(--guide-size)!important;line-height:1.55}
+html[data-size] #guide .walkCard .step{font-size:calc(var(--guide-size) + 1px)}
+html[data-size] body.reading #guide #index .entryName{display:none}
+html.light{color-scheme:light;background:#f5f5fa}
+html.light body{background:#f5f5fa;color:#222337}
+.light body>header{border-color:#dfdfea}
+.light body>header strong{color:#242538}
+.light body>header strong span,.light main h1 span{color:#b12660}
+.light body>header>div button{color:#454761}
+.light body>header>div button.active{color:#a32256;background:#f9dfea}
+.light body>header #preferences button,.light #guideSize,.light #players,.light :is(button,input,select,form,article,dialog){background:#fff;color:#28283f;border-color:#dcddea}
+.light :is(a,summary){color:#126457}
+.light #guide #tabs button,.light #guide #browse,.light #guide #mobileChapter,.light #guide #chapter,.light #guide #search{background:#fff;color:#313247;border-color:#dbdbea}
+.light #guide #tabs button.on,.light #album button.on,.light button.on{background:#a92659;color:#fff}
+.light #guide #rail,.light #guide #cards article,.light #dash,.light #owner,.light main nav button{background:#fff;color:#25263b;border-color:#dedfeb}
+.light #guide #index button,.light #guide #index .entryName,.light #guide #index .chapterBreak strong,.light #guide #index button .entryName{color:#33344b}
+.light #guide #index button.chosen,.light #guide #index button:hover{background:#fae8f1}
+.light #guide #index button.chosen .entryName,.light #guide #index button.chosen i{color:#9f2057}
+.light #guide #index .chapterBreak{border-color:#e6e6f1}
+.light #guide #rail #status,.light #guide #index .entryName .accessHint,.light #guide #index i,.light :is(#saveNote,#storage,#album small,footer,body>small){color:#595c78}
+.light #guide .cover,.light #guide .cover h1,.light #guide .cover span:not(.kindTag){color:#fff}
+.light #guide .briefGrid{background:#dfe0ee;border-color:#dfe0ee}
+.light #guide .briefGrid div,.light #guide .walkCard,.light #guide .inputsGuide,.light #metrics button{background:#f6f7fc;border-color:#dcddeb;color:#27293e}
+.light #guide .briefGrid dt,.light #guide .info span,.light #guide .inputsGuide small,.light #guide .pad details{color:#62657b}
+.light #guide .pad :is(p,dd),.light #guide .walkCard .step,.light #guide .pad .info,.light #guide .pad .stepBody,.light #guide .beginnerNote strong{color:#24263c}
+.light #guide .pad :is(.tip,.loot,.afterScene,.accessPanel,.beginnerNote,blockquote),.light #guide .pad .tip p{background:#edf5f5;color:#204342;border-color:#a8d1cb}
+.light #guide .pad :is(.tip,.loot,.accessPanel,.beginnerNote,.afterScene) :is(small,b,h3,span),.light #guide .brief>b,.light #guide .jumps>b,.light #guide #index .chapterBreak :is(small,button.resumeStory),.light #dash small,.light main nav b{color:#17655d}
+.light #guide .walkCard .step.current,.light #guide .jumps button.current{background:#fce7f1;color:#87254e}
+.light #guide .walkCard .step.checked{background:#dbf4ec;color:#115849}
+.light #guide .jumps button,.light #guide .pad .row button,.light #guide .pad .stepBody+.stepBody{border-color:#e3e3ef}
+.light #guide .guideTools a.fullSource{background:#14675f;color:#fff}
+.light #guide .guideTools button[aria-pressed=true]{background:#fce7f1;color:#922254}
+.light #guide kbd{color:white;background:#34344a}
+.light .fontSize,.light .fontSize small,.light :is(#log,body.chatDock) .rich :is(h1,h2,h3,h4,h5,h6){color:#33344c}
+.light body.chatDock header{background:#eeeef7;color:#222333}
+.light body.chatDock header strong{color:#47485f}
+.light body.chatDock .dragHeight:before{background:#85879e}
+.light #log article,.light body.chatDock article{--fill:#e6e9f4;color:#21233a}
+.light #log article.me,.light body.chatDock article.me{--fill:#f6d9e9;color:#572340}
+.light #log article>b:first-child,.light body.chatDock article>b:first-child{color:#16655d}
+.light .rich :is(strong,li::marker){color:#982759}
+.light .rich .gridScroll th{background:#dedfec;color:#333349}
+.light .rich .gridScroll td{border-color:#cccfe0}
+.light .rich .gridScroll{border-color:#c5c9dc}
+.light .rich summary,.light .rich :not(pre)>code{color:#7b2556}
+.light .fontSize input[type=number]{background:white;color:#282942;border-color:#c6c7d9}
+.light progress::-webkit-progress-bar{background:#d9dae8}
+.light progress::-webkit-progress-value{background:#278474}
+html.light #dash #next,html.light #dash #saved,html.light #album .albHead b,html.light #guide .stepBody small,html.light #guide .waypoint small,html.light #guide .waypoint strong,html.light main .fontSize span{color:#465470}
+html.light #guide .waypoint{background:#fff}
+html.light #guide .waypoint button,html.light #guide .jumps button,html.light #guide #index .chapterBreak .resumeStory{color:#105e59;background:#edf8f6}
+html.light #guide .jumps button span{color:#7c2951}
+html.light #guide .kindTag,html.light #guide #index .typeCounts button{background:#29283d}
+html.light #guide .pyxGrid button small,html.light #guide .pyxGrid button span{color:#fff}
+html.light #guide #rail input::placeholder,html.light input::placeholder{color:#62637a}
+html.light main .fontSize input[type=range],html.light #guideSize input[type=range]{accent-color:#ab295d}
+#guideSize label{margin:8px 0 0}
+body>header #preferences{flex:none}
+@media(max-width:760px){body>header #preferences #guideSize{left:auto;right:-76px;transform:none}}
+@media(max-height:310px){body.chatDock header>nav button{padding-block:5px}body.chatDock form input{padding:5px}body.chatDock .fontSize input[type=number]{height:28px}}
+</style><script>(()=>{
+const prefs=document.createElement('div');prefs.id='preferences';players.before(prefs);
+const themeToggle=line(prefs,'button',''),fontToggle=line(prefs,'button','Aa'),guideSize=line(prefs,'div','');
+guideSize.id='guideSize';guideSize.hidden=true;fontToggle.title='Guide text size';fontToggle.setAttribute('aria-label',fontToggle.title);fontToggle.setAttribute('aria-expanded','false');
+guideSize.innerHTML='Guide text size<label><input type="range" min="12" max="22" aria-label="Guide text size"><input type="number" min="12" max="22" inputmode="numeric" aria-label="Guide size in pixels">px</label>';
+function showSize(on){guideSize.hidden=!on;fontToggle.setAttribute('aria-expanded',on)}
+fontToggle.onclick=()=>showSize(guideSize.hidden);
+document.addEventListener('click',e=>{if(!prefs.contains(e.target))showSize(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')showSize(false)});
+function setGuideSize(v){
+ const n=Math.min(22,Math.max(12,Math.round(v)||16));
+ for(const i of guideSize.querySelectorAll('input'))if(+i.value!==n)i.value=n;
+ document.documentElement.dataset.size=n;document.documentElement.style.setProperty('--guide-size',n+'px');
+ try{localStorage.setItem('viceAtlas.font',n)}catch{}
+}
+for(const i of guideSize.querySelectorAll('input')){
+ i.value=innerWidth<=760?15:16;
+ i.oninput=()=>{if(i.valueAsNumber>=12&&i.valueAsNumber<=22)setGuideSize(i.valueAsNumber)};
+ i.onchange=()=>setGuideSize(i.valueAsNumber||document.documentElement.dataset.size);
+ i.onkeydown=e=>{if(e.key==='Enter')i.blur()}
+}
+function setLight(on){
+ document.documentElement.classList.toggle('light',on);
+ if(floatGuide&&!floatGuide.closed)floatGuide.document.documentElement.classList.toggle('light',on);
+ themeToggle.textContent=on?'☾':'☀';themeToggle.title=on?'Switch to dark mode':'Switch to light mode';themeToggle.setAttribute('aria-label',themeToggle.title);
+ try{localStorage.setItem('viceAtlas.theme',on?'light':'dark')}catch{}
+}
+themeToggle.onclick=()=>setLight(!document.documentElement.classList.contains('light'));
+let light=false;
+try{light=localStorage.getItem('viceAtlas.theme')==='light';const v=localStorage.getItem('viceAtlas.font');if(v)setGuideSize(v)}catch{}
+setLight(light);
+
+})();
+</script>
