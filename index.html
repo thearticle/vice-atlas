@@ -773,7 +773,13 @@ function guideTools(pad,d){
  a.onclick=e=>{e.preventDefault();readPage(a.href)};
  if(reading&&nativeReader&&a.href!==lastRead)readPage(a.href)
  }else if(reading&&nativeReader)endRead();
- const close=line(row,'button','Expand list');close.id='closeRead';close.onclick=endRead;
+ if(d.px){
+ const expanded=longGuide(d),toggle=line(row,'button','');
+ toggle.className='guideSwitch';toggle.setAttribute('role','switch');toggle.setAttribute('aria-label','Compact guide');
+ toggle.setAttribute('aria-checked',String(!expanded));toggle.title=expanded?'Compact guide':'Detailed guide';
+ toggle.onclick=()=>{modes.set(state.index+'|'+d.t,!expanded);paint();cards.querySelector('.guideSwitch')?.focus({preventScroll:true})}
+ }
+  const close=line(row,'button','Expand list');close.id='closeRead';close.onclick=endRead;
  for(const [el,icon,label] of [[row.querySelector('.floatBtn'),'☑','Float checklist'],[chat,'✦V','Ask V about this'],[row.querySelector('a'),'↗','Full walkthrough'],[close,'⇤','Expand list']]){
  if(el){el.textContent=icon;el.title=label;el.setAttribute('aria-label',label)}
  }
@@ -1103,6 +1109,45 @@ function campaignFacts(pad,d){
 
 }
 
+function sameNeeds(a,b){
+ const names=t=>t.split(/ · |, | and /i).map(normalize).sort().join('|');
+ return a&&b&&names(a)===names(b)
+}
+function requirementLinks(el,value,d){
+ const tokens=[...String(value).matchAll(/[a-z0-9]+(?:[’'][a-z0-9]+)*/gi)];
+ let last=0;
+ for(let i=0;i<tokens.length;i++){
+ for(let j=Math.min(i+12,tokens.length)-1;j>=i;j--){
+ const start=tokens[i].index,end=tokens[j].index+tokens[j][0].length,phrase=value.slice(start,end);
+ const target=requirements.get(normalize(phrase));
+ if(!target||target===d||!isMission(target))continue;
+ if(j===i&&/^(moses|tyrone|sunset)$/i.test(phrase)&&tokens.length>1&&!/after |complete |finish $/i.test(value.slice(0,start)))continue;
+ el.append(value.slice(last,start));
+ const jump=line(el,'button',phrase);jump.className='reqJump';jump.title='Open '+target.t;jump.onclick=()=>gotoTitle(target.t);
+ last=end;i=j;break
+ }
+ }
+ el.append(value.slice(last))
+}
+const awardDetails={
+'just-like-paradise':['Jason gets the Key Lento safehouse. Game8 lists $140 plus $80 for the optional cash pickup.','Finish Gone Fishing as Jason. The trailer cash is optional for the trophy.'],
+'baited-my-tackle':['Winning the fishing challenge increases Focus.','Accept Cal’s challenge after Feng Shui. Beat his catch in Gambit Bay.'],
+'positive-mental-attitude':['Meditating with Lucia improves Focus and starts your meditation route.','Meditate at all 18 spots across Leonida. This outing alone won’t unlock it.'],
+'paradise-lost':['Use the Starlet Motel as your base and explore Kelly County as Lucia.','Finish Chapter 1 and continue into Lucia’s opening scene in Chapter 2.'],
+'trust':['Both characters get personal vehicles, including the 1972 Tulip.','Complete Breakfast Run in Chapter 2. No extra challenge is required.'],
+'lets-go-bowling':['The watch and office cash contribute to your haul. Resale prices affect the total.','After Coffee Break, collect all three valuables at Kingpin Bowling, including the watch and office safe contents.'],
+'t-s-ass-drug-money':['Move into Unit 201 at Bayside Apartments. Check Moses’s text for new vehicle services.','Complete Chapter 2 and continue to Vice City.'],
+'break-the-bank':['Reported totals vary. The main guide lists $100,000 or $150,000 for a perfect result. VI Field Guide reports $120,000.','Finish The Cartel Heist. A perfect result is optional for this achievement.'],
+'vice-city-baby':['BuckMe Black raises the account limit to $2 million. The Pool Day scene leads to Eddie’s party.','Finish Chapter 3. The achievement appears as Chapter 4 begins.'],
+'family-matters':['Complete the rescue for a $30,000 payout.','Bring Rafa back with Andrés and finish Child’s Play.'],
+'dwnfall':['Booking choices affect the final payout. The reported maximum is about $50,000.','Finish Dre’Quan’s launch party in Headliners. The maximum payout is optional.'],
+'hi-jacked':['The airport job pays $250,000 on completion.','Finish VCIA Takedown, including the last cockpit sequence.'],
+'a-classic-blitz-play':['Collect up to $80,000 in marked bills. Yasmani also offers paid leads afterward.','Complete an armored truck job and escape. Getting the lead alone does not count.'],
+'top-of-the-world-ma':['Finishing this job closes Chapter 4 and opens the final chapter.','Complete Starting From Zero and let the chapter transition finish.'],
+'snow-storm':['Receive $50,000, access to the Pegassi penthouse and garage, and your previous belongings.','Finish Operation Savage Glory and leave the penthouse.'],
+'you-gotta-know-when-to-get-off':['The pause menu now includes the completion checklist and cheats list.','Finish the final mission and reach the end of the story.']
+};
+
 function overview(header,d){
  const f=d.px||{},m=d.fields||{},a=d.fieldIntel||{},g=d.guideFacts||{};
  line(header,'b','MISSION OVERVIEW');
@@ -1110,7 +1155,7 @@ function overview(header,d){
  const seen=new Set();
  for(const [label,value] of [
  ['Chapter',f.chapter|| (d.c?'Chapter '+d.c:d.k==='Story'?'Prologue':'All chapters')],['Difficulty',a.difficulty||'Unrated'],
- ['Quest giver',g.contact||a.Giver||m.Giver||f.by||'Not listed'],['Can be started by',g.playable||m.Playable||f.as],['Mission',g.number?'#'+g.number+' · '+(m.Type||d.k):m.Type],['Cost',m.Cost],['Route',m.Location!==f.start?m.Location:''],['Trigger',m.Trigger],['Prerequisites',m.Prerequisites],['Next / branches',m['Next / branches']],['Also listed as',m['GTA Base title']!==d.t?m['GTA Base title']:''],
+ ['Quest giver',g.contact||a.Giver||m.Giver||f.by||'Not listed'],['Can be started by',g.playable||m.Playable||f.as],['Mission',g.number?'#'+g.number+' · '+(m.Type||d.k):m.Type],['Cost',m.Cost],['Route',m.Location!==f.start?m.Location:''],['Trigger',m.Trigger],['Prerequisites',!sameNeeds(m.Prerequisites,f.needs)&&m.Prerequisites],['Next / branches',m['Next / branches']],['Also listed as',m['GTA Base title']!==d.t?m['GTA Base title']:''],
  ['Starting location',f.start||m.Location],['Location · Game8',a.site],['Region',a.Area],
  ['Requirement',f.needs||m.Trigger],['Time',m.Time&&!/no time|not listed|unspecified/i.test(m.Time)?m.Time:''],
  ['Featuring',m.Featuring||m.Characters],['Related missions',m['Related missions']],['Trophies',!g.award&&!f.award&&m.Trophies!=='None'?m.Trophies:'']
@@ -1119,12 +1164,13 @@ function overview(header,d){
  const k=String(value).toLowerCase().replace(/[^a-z0-9]/g,'');
  if(!k||seen.has(k)&&!['Quest giver','Can be started by','Difficulty'].includes(label))continue;
  seen.add(k);
- const block=line(grid,'div','');line(block,'dt',label);line(block,'dd',value)
+ const block=line(grid,'div','');line(block,'dt',label);if(['Requirement','Prerequisites','Next / branches','Related missions'].includes(label))requirementLinks(line(block,'dd',''),value,d);else line(block,'dd',value)
  }
  const uniqueBonus=items=>[...new Map(items.filter(Boolean).map(v=>[v.toLowerCase().replace(/[^a-z0-9]/g,''),v])).values()];
  for(const [key,value] of Object.entries(m)){if(!value||['Characters','Chapter','Source note','Objectives','Type','Giver','Trophies','Featuring','Trigger','Related missions','GTA Base title','Playable','Rewards','Cost','Prerequisites','Time','Next / branches','Guide number','Reported payout','Location'].includes(key))continue;const block=line(grid,'div','');line(block,'dt',key);line(block,'dd',value)}
- const prizes=uniqueBonus([f.reward||m.Rewards,g.payout||m['Reported payout']||m.Rewards,a.Unlocks]);
- const award=g.award||f.award;
+ const award=g.award||f.award;const detail=award&&awardDetails[award.split(' · ')[0].toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/-$/,'')];
+ const prizes=detail?[detail[0]]:uniqueBonus([f.reward||m.Rewards,g.payout||m['Reported payout']||m.Rewards,a.Unlocks]);
+ 
  const pair=line(header,'div','');pair.className='bonusPair';
  if(prizes.length){
  const reward=line(pair,'div','');reward.className='atlasBonus';
@@ -1136,7 +1182,7 @@ function overview(header,d){
  const link=line(pair,'a','');link.className='atlasBonus trophyLink';
  link.href='https://vifieldguide.com/trophies/#'+slug;link.target='_blank';link.rel='noopener noreferrer';
  line(link,'strong','🏆  Achievement'+(f.award?' · '+f.award.split(' · ')[0]:''));
- line(link,'div',award+' ↗');if(m.Trophies?.includes('5G'))line(link,'small','Bronze · 5G');link.title='View achievement requirements'
+ line(link,'div',name+' ↗');if(detail)line(link,'p',detail[1]);if(m.Trophies?.includes('5G'))line(link,'small','Bronze · 5G');link.title='View achievement requirements'
  }
  const hints=[...new Set([g.hint,f.tip||m['Source note'],d.px&&d.aside].filter(Boolean))];
  if(hints.length){
@@ -1152,12 +1198,15 @@ function overview(header,d){
 function brief(pad,d){
  const f=d.px,header=line(pad,'div','');header.className='brief';
  overview(header,d);
- line(header,'b','QUEST DESCRIPTION');line(header,'p',f.description);
+ const desc=line(header,'div','');desc.className='questDescRow';
+ line(desc,'b','QUEST DESCRIPTION');
+ if(f.photos.length){
+ const album=line(desc,'button','▧  '+f.photos.length+' screenshot'+(f.photos.length===1?'':'s'));
+ album.title='Open screenshot gallery';album.onclick=()=>{show(3);selectAlbum(3,d.indexTitle||d.t)}
+ }
+ line(header,'p',f.description);
  if(f.notice)line(header,'div',f.notice).className='tip';
- 
- const r=line(header,'div','');r.className='row';
- if(f.photos.length)line(r,'button',f.photos.length+' screenshots').onclick=()=>{show(3);selectAlbum(3,d.indexTitle||d.t)};
- const expanded=longGuide(d);
+  const expanded=longGuide(d);
  if(!expanded&&d.fieldIntel?.notes){
  const compact=line(header,'div','');compact.className='beginnerNote';
  line(compact,'b','ROUTE NOTES');
@@ -1165,7 +1214,6 @@ function brief(pad,d){
  line(compact,'strong',f.route[j][0]);line(compact,'p',n).className='fieldStep'
  }
  }
- line(r,'button',expanded?'Compact guide':'Detailed guide').onclick=()=>{modes.set(state.index+'|'+d.t,!expanded);paint()};
  if(!expanded)line(header,'small','Compact view · Detailed steps are tracked separately. Mission completion is shared.');
  const nav=line(pad,'div','');nav.className='jumps';line(nav,'b','OBJECTIVES');
  tasks(d).forEach(({v,id,opt},j)=>{
@@ -1229,7 +1277,7 @@ function paint(){
  list.forEach(({id,v,opt,members,ids},j)=>{members??=[j];ids??=[id];
  const checked=(!opt&&finished)||done.has(id),hot=!finished&&j===current;
  const card=line(pad,'div','');card.className='walkCard';let btn=line(card,'button','');btn.className='step '+(checked?'checked':hot?'current':'');btn.setAttribute('aria-pressed',checked);btn.setAttribute('aria-label','Step '+(j+1)+' · '+v+(checked?' · Undo':' · Mark complete'));
- line(btn,'i',checked?'✓':j+1);btn.append(document.createTextNode(v+(opt?' · Optional':'')));if(hot)line(btn,'em','UP NEXT');
+ line(btn,'i',checked?'✓':j+1);const label=line(btn,'span','');label.className='objectiveText';if(hot)line(label,'em','Up next');label.append(document.createTextNode(v+(opt?' · Optional':'')));
  btn.onclick=()=>{
  if(finished)required.forEach(x=>(x.ids||[x.id]).forEach(k=>done.add(k)));
  for(const k of ids){if(checked)done.delete(k);else done.add(k)}
@@ -1777,4 +1825,33 @@ html[data-scale] #guide #cards .questText span{padding:0;background:none}
  #guide #cards .cover .chapterBar .guideTools :is(button,a){font-size:12px;line-height:1;width:30px;height:30px;min-height:0;border-radius:9px;background:#201830dc}
  #guide #cards .cover .chapterBar .guideTools :is(button,a):is(:hover,:focus-visible,[aria-pressed=true]){background:#ffe1ed;color:#4b1d43}
  @media(max-width:520px){#guide #cards .cover .chapterBar{gap:6px;font-size:11px}#guide #cards .cover .chapterBar .guideTools :is(button,a){width:27px;height:28px;font-size:11px}}
- </style>
+ </style><style>
+ #guide #cards .cover .chapterBar .guideTools .guideSwitch{width:35px;border-radius:16px}
+ .guideSwitch:before{content:'';width:23px;height:13px;border-radius:12px;background:radial-gradient(circle at 6.5px 50%,white 4px,transparent 5px),#75708b}
+ .guideSwitch[aria-checked=true]:before{background:radial-gradient(circle at 16.5px 50%,#173331 4px,transparent 5px),#83e2d0}
+ #guide #cards .brief .questDescRow{display:flex;gap:5px 10px;align-items:center;flex-wrap:wrap;margin-top:14px;color:#88dece}
+ .light #guide #cards .brief .questDescRow{color:#13665e}
+ #guide #cards .brief .questDescRow b{font:650 11px/1.5 system-ui;letter-spacing:1px}
+ #guide #cards .brief .questDescRow button{font:600 12px/1.3 system-ui;color:inherit;padding:6px 9px;border-radius:16px;background:#66bba618;border:1px solid #66bba664;min-height:28px}
+ #guide #cards .brief .bonusPair{gap:8px;margin:10px 0}
+ #guide #cards .brief :is(.bonusPair .atlasBonus,.atlasBonus.guideHint){padding:9px 11px;border-radius:11px;margin-block:0}
+ #guide #cards .brief .atlasBonus.guideHint{margin:9px 0}
+ #guide #cards .brief :is(.bonusPair .atlasBonus,.atlasBonus.guideHint) :is(p,strong,div,button){font-size:max(12px,calc(var(--guide-size,16px) * .82));line-height:1.4;margin-block:3px 0}
+ @media(max-width:480px){
+ #guide #cards .cover .chapterBar{gap:5px}
+ #guide #cards .cover .chapterBar .guideTools{gap:3px}
+ #guide #cards .cover .chapterBar .tagLine{column-gap:3px}
+ #guide #cards .brief .bonusPair .atlasBonus{padding:8px}
+ #guide #cards .brief .bonusPair .atlasBonus :is(p,strong,div){font-size:max(12px,calc(var(--guide-size,16px) * .77))}
+ }
+ </style><style>#guide #cards .briefGrid button.reqJump{background:transparent;border:none;border-radius:0;padding:0;margin:0;display:inline;color:inherit;font:inherit;text-decoration:underline;text-decoration-color:#ed77aa;text-underline-offset:3px;cursor:pointer;text-align:left;min-height:0}
+#guide #cards .walkCard .step{display:flex;align-items:center}
+#guide #cards .walkCard .step .objectiveText{display:block;min-width:0;flex:1;overflow-wrap:anywhere;color:inherit;font:inherit}
+#guide #cards .walkCard .step .objectiveText em{display:block;position:static;margin:0 0 4px;padding:0;font:750 10px/1.3 system-ui;letter-spacing:1px;text-transform:uppercase;white-space:nowrap;color:inherit;background:none}
+#guide #cards .brief .bonusPair .trophyLink p{color:#fff3da}
+@media(max-width:520px){
+#guide #cards .cover{padding-inline:13px}
+#guide #cards .cover .chapterBar .tagLine{font-size:10px;gap:3px}
+#guide #cards .cover .chapterBar .tagLine .kindTag{margin-right:2px;padding-inline:4px;font-size:10px}
+}
+</style>
