@@ -383,7 +383,7 @@ return (/beginner|start here|first playthrough|starter tips/.test(q)?'Vice Atlas
 $('#spoiler').onchange=()=>{if(box.disabled){$('#spoiler').checked=safe();return}$('footer input').click()};
 render();
 
-function bubble(role,value){const el=document.createElement('article'),tag=document.createElement('b');tag.textContent=role;el.className=role==='YOU'?'me':'';if(role!=='YOU')el.append(tag);else el.setAttribute('aria-label','Your message');el.append(document.createTextNode(value));$('#log').append(el);if(!floatMode)$('form').scrollIntoView({block:'nearest'});return el.lastChild}
+function bubble(role,value){const el=document.createElement('article');el.className=role==='YOU'?'me':'';el.setAttribute('aria-label',role==='YOU'?'Your message':'Assistant reply');el.append(document.createTextNode(value));$('#log').append(el);if(!floatMode)$('form').scrollIntoView({block:'nearest'});return el.lastChild}
 $('footer button').onclick=()=>location.reload();
 for(const btn of document.querySelectorAll('nav button'))btn.onclick=()=>{box.value=btn.dataset.q;box.focus()};
 $('form').onsubmit=async e=>{
@@ -392,7 +392,7 @@ if(!key){bubble('V','Live chat is offline. You can still browse the guide.');ret
 $('section').hidden=true;box.disabled=true;box.value='';bubble('YOU',message);const answer=bubble('V','Checking…');$('footer input').disabled=true;
 const turn={role:'user',content:message};
 try{
-const response=await fetch('https://api.routr.cloud/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:'glm-5.3-flash',messages:[{role:'system',content:'You are V, the unofficial Vice Atlas GTA VI gaming companion. Focus on missions, side tasks, hidden triggers and Easter eggs. Use Markdown with bold, lists and tables. For diagrams use fenced mermaid flowchart TD with simple labels. Use the player language. Be concise. Use only the attached guide records for game facts. No live game access. Do not append references, source lists or links. Answer the actual question immediately, in natural conversational language. Put the key fact first, including leading zeros in codes. Use one or two sentences per paragraph. Separate distinct ideas with a blank line. Keep a sentence together on one line, even around bold text. For procedures use a numbered list, one action per item. Skip filler, redundant summaries and unnecessary headings. Use short Markdown sections, bold key items, numbered steps, task lists, compact comparison tables, or fenced mermaid diagrams when useful. A title alone does not establish a trigger. Report disagreements. Do not invent locations, unlock requirements, sources or mission names. Ask for on-screen details when uncertain. Detailed answers including endings allowed.'},{role:'system',content:contextFor(message)},...historyList.slice(-6),turn]}),signal:AbortSignal.timeout(90000)});
+const response=await fetch('https://api.routr.cloud/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:'glm-5.3-flash',messages:[{role:'system',content:'You are V, the unofficial Vice Atlas GTA VI gaming companion. Focus on missions, side tasks, hidden triggers and Easter eggs. Match the format to the question and honor explicit formatting requests. Never prefix the reply with V or a speaker label. Use Markdown bullets for alternatives, numbered lists for ordered actions, - [ ] for tasks and pipe tables with a header separator to compare choices. Use Unicode emoji or emoticons when requested or when helpful for a tip or warning. Support bold, italics, blockquotes, headings and fenced code. Render Markdown directly without wrapping the whole response in a code fence. For diagrams use fenced mermaid flowchart TD with simple labels. Use the player language. Be concise. Use only the attached guide records for game facts. No live game access. Do not append references, source lists or links. Answer the actual question immediately, in natural conversational language. Put the key fact first, including leading zeros in codes. Use one or two sentences per paragraph. Separate distinct ideas with a blank line. Keep a sentence together on one line, even around bold text. For procedures use a numbered list, one action per item. Skip filler, redundant summaries and unnecessary headings. Use short Markdown sections, bold key items, numbered steps, task lists, compact comparison tables, or fenced mermaid diagrams when useful. A title alone does not establish a trigger. Report disagreements. Do not invent locations, unlock requirements, sources or mission names. Ask for on-screen details when uncertain. Detailed answers including endings allowed.'},{role:'system',content:contextFor(message)},...historyList.slice(-6),turn]}),signal:AbortSignal.timeout(90000)});
 if(!response.ok)throw Error(response.status);
 const content=(await response.json()).choices[0].message.content.trim();if(!content)throw Error();report('AI answer','Companion');rich(answer.parentNode.appendChild(document.createElement('div')),content);answer.nodeValue='';historyList.push(turn,{role:'assistant',content});
 }catch(err){answer.nodeValue='Routr did not return an answer. '+(/^\d+$/.test(err.message)?'HTTP '+err.message+'. ':'')+'Please retry.';box.value=message}
@@ -819,6 +819,20 @@ html.light main .fontSize input[type=range],html.light #guideSize input[type=ran
 body>header #preferences{flex:none}
 @media(max-width:760px){body>header #preferences #guideSize{left:auto;right:-76px;transform:none}}
 @media(max-height:310px){body.chatDock header>nav button{padding-block:5px}body.chatDock form input{padding:5px}body.chatDock .fontSize input[type=number]{height:28px}}
+
+.fontSize[hidden]{display:none!important}
+main>.chatFontToggle,body.chatDock nav .chatFontToggle{border:1px solid #85829e66;border-radius:10px;background:transparent;color:inherit;padding:7px 11px;font:600 14px/1.25 system-ui;cursor:pointer}
+main>.chatFontToggle{display:block;margin:12px 0 8px auto}
+main>.chatFontToggle:after{content:'  Text size';font-size:12px}
+main>.fontSize{margin-top:4px}
+body.chatDock nav .chatFontToggle{margin-left:auto}
+body.chatDock nav .chatFontToggle+button{margin-left:0}
+body.chatDock nav .chatFontToggle[aria-expanded=true],main>.chatFontToggle[aria-expanded=true]{border-color:#da78a5;background:#da78a522}
+body.chatDock nav{align-items:center}
+@media(max-width:350px){body.chatDock nav .chatFontToggle{padding:6px 8px}}
+:is(#log,body.chatDock) .rich :is(ul,ol) li+li{margin-top:6px}
+:is(#log,body.chatDock) .rich :is(ul,ol) :is(ul,ol){margin:4px 0}
+:is(#log,body.chatDock) .rich hr{border:0;border-top:1px solid #9292ad55;margin:14px 0}
 `;
 line(document.head,'style',chatStyles);
 const floatCSS='*{box-sizing:border-box}body{margin:0;background:#151624;color:#fff;font:15px/1.45 system-ui;display:flex;flex-direction:column;height:100dvh}header{padding:12px;background:#26253a}header>strong{display:block;margin-top:9px}nav,form{display:flex;gap:6px}a{color:#8cebd8}main{overflow:auto;flex:1;padding:9px;overflow-wrap:anywhere}button,input{font:inherit;border:1px solid #464860;border-radius:10px;background:#232739;color:#fff;padding:9px;cursor:pointer}input{flex:1;min-width:0;cursor:text}nav button:last-child{margin-left:auto}main button{display:block;text-align:left;width:100%;margin-bottom:6px}.current,button.on{color:#ffa6ca;border-color:#fd88b5;background:#3b2539}.checked{color:#7de9d1}form{padding:8px}article{padding:10px;margin:6px 0;background:#212335;border-radius:10px;overflow:auto}article.me{background:#322438}article>b:first-child{display:block;color:#7de9d1}table{border-collapse:collapse}td,th{padding:5px;border:1px solid #494960}pre{overflow:auto}form[hidden]{display:none}button:disabled{opacity:.6}';
@@ -882,9 +896,24 @@ function applyFont(value){
  for(const el of doc.querySelectorAll('.fontSize input'))if(+el.value!==fontPx)el.value=fontPx
  }
 }
+let fontOpen=false;
+function syncFontControls(){
+ for(const doc of [document,floatGuide&&!floatGuide.closed?floatGuide.document:null]){
+ if(!doc)continue;
+ const panel=doc.querySelector('#chatFontPanel'),btn=doc.querySelector('.chatFontToggle');
+ if(!panel||!btn)continue;
+ panel.hidden=!fontOpen;btn.setAttribute('aria-expanded',fontOpen);
+ btn.title=(fontOpen?'Hide':'Show')+' chat text size';btn.setAttribute('aria-label',btn.title);
+ }
+}
 function fontTools(root){
  const group=line(root,'div','');group.className='fontSize';
- line(group,'span','Aa').title='Chat text size';
+ group.id='chatFontPanel';group.hidden=!fontOpen;
+ const nav=root.querySelector('nav'),floating=root!==main;
+ const btn=line(floating?nav:root,'button','Aa');btn.type='button';btn.className='chatFontToggle';btn.setAttribute('aria-controls',group.id);
+ if(floating)nav.insertBefore(btn,nav.children[2]);else group.before(btn);
+ btn.onclick=()=>{fontOpen=!fontOpen;syncFontControls()};
+ syncFontControls();
  const range=line(group,'input',''),num=line(group,'input','');
  range.type='range';num.type='number';num.inputMode='numeric';
  for(const e of [range,num]){
@@ -896,7 +925,7 @@ function fontTools(root){
  }
  line(group,'small','px');applyFont(fontPx);return group
 }
-$('#log').before(fontTools(main));
+const fullFont=fontTools(main);$('#log').before(main.querySelector('.chatFontToggle'),fullFont);
 function resizeTools(head){
  const handle=line(head,'div','');handle.className='dragHeight';handle.tabIndex=0;
  handle.setAttribute('role','slider');handle.setAttribute('aria-label','Chat height. Drag up or down');handle.setAttribute('aria-orientation','vertical');
@@ -1398,24 +1427,27 @@ body>header #preferences{flex:none}
 </style><script>(()=>{
 const prefs=document.createElement('div');prefs.id='preferences';players.before(prefs);
 const themeToggle=line(prefs,'button',''),fontToggle=line(prefs,'button','Aa'),guideSize=line(prefs,'div','');
-guideSize.id='guideSize';guideSize.hidden=true;fontToggle.title='Guide text size';fontToggle.setAttribute('aria-label',fontToggle.title);fontToggle.setAttribute('aria-expanded','false');
-guideSize.innerHTML='Guide text size<label><input type="range" min="12" max="22" aria-label="Guide text size"><input type="number" min="12" max="22" inputmode="numeric" aria-label="Guide size in pixels">px</label>';
+guideSize.id='guideSize';guideSize.hidden=true;fontToggle.title='Interface size';fontToggle.setAttribute('aria-label',fontToggle.title);fontToggle.setAttribute('aria-expanded','false');
+guideSize.innerHTML='Interface size<div class="scaleRow"><input type="range" min="75" max="120" aria-label="Interface size"><input type="number" min="75" max="120" inputmode="numeric" aria-label="Interface size in percent">%</div><button type="button">Reset to 100%</button>';
 function showSize(on){guideSize.hidden=!on;fontToggle.setAttribute('aria-expanded',on)}
 fontToggle.onclick=()=>showSize(guideSize.hidden);
 document.addEventListener('click',e=>{if(!prefs.contains(e.target))showSize(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')showSize(false)});
 function setGuideSize(v){
- const n=Math.min(22,Math.max(12,Math.round(v)||16));
+ const n=Math.min(120,Math.max(75,Math.round(v)||100));
  for(const i of guideSize.querySelectorAll('input'))if(+i.value!==n)i.value=n;
- document.documentElement.dataset.size=n;document.documentElement.style.setProperty('--guide-size',n+'px');
- try{localStorage.setItem('viceAtlas.font',n)}catch{}
+ const root=document.documentElement;
+ root.dataset.scale=n;root.style.setProperty('--atlas-scale',n/100);
+ root.classList.toggle('largeUI',n>100);
+ try{localStorage.setItem('viceAtlas.scale',n)}catch{}
 }
 for(const i of guideSize.querySelectorAll('input')){
- i.value=innerWidth<=760?15:16;
- i.oninput=()=>{if(i.valueAsNumber>=12&&i.valueAsNumber<=22)setGuideSize(i.valueAsNumber)};
- i.onchange=()=>setGuideSize(i.valueAsNumber||document.documentElement.dataset.size);
+ i.value=100;
+ i.oninput=()=>{if(i.valueAsNumber>=75&&i.valueAsNumber<=120)setGuideSize(i.valueAsNumber)};
+ i.onchange=()=>setGuideSize(i.valueAsNumber||document.documentElement.dataset.scale);
  i.onkeydown=e=>{if(e.key==='Enter')i.blur()}
 }
+guideSize.querySelector('button').onclick=()=>setGuideSize(100);
 function setLight(on){
  document.documentElement.classList.toggle('light',on);
  if(floatGuide&&!floatGuide.closed)floatGuide.document.documentElement.classList.toggle('light',on);
@@ -1424,8 +1456,33 @@ function setLight(on){
 }
 themeToggle.onclick=()=>setLight(!document.documentElement.classList.contains('light'));
 let light=false;
-try{light=localStorage.getItem('viceAtlas.theme')==='light';const v=localStorage.getItem('viceAtlas.font');if(v)setGuideSize(v)}catch{}
+try{light=localStorage.getItem('viceAtlas.theme')==='light';const v=localStorage.getItem('viceAtlas.scale');setGuideSize(v||100)}catch{}
 setLight(light);
 
 })();
-</script>
+</script><style>
+ :root{--atlas-scale:1}
+ body>header,body>#guide,body>#dash,body>#album,body>#owner,body>main>section,body>main>form,body>main>footer,body>small{zoom:var(--atlas-scale)}
+ body>header #preferences{zoom:calc(1 / var(--atlas-scale))}
+ #guideSize .scaleRow{display:flex;align-items:center;gap:8px;margin-top:6px}
+ body>header #preferences #guideSize button{width:auto;min-height:30px;padding:5px 10px;font-size:12px;margin-top:6px}
+ #guideSize input[type=range]{width:100%}
+ #guide #index{max-height:calc((100dvh - 230px) / var(--atlas-scale))}
+ @media(max-width:760px){
+ #guide #index{max-height:calc(56dvh / var(--atlas-scale))}
+ body>header #preferences #guideSize{position:fixed;top:68px;left:50%;right:auto;transform:translateX(-50%);width:min(285px,92vw)}
+ body>header #players{min-width:48px}
+ body>header>div:not(#preferences){grid-template-columns:repeat(4,minmax(0,1fr))}
+ .largeUI #guide .guideTools{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .largeUI #guide .guideTools :is(button,a){white-space:normal;padding-inline:4px}
+ .largeUI #guide .briefGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .largeUI #guide .cover h1{overflow-wrap:anywhere}
+ }
+ @media(max-width:395px){
+ .largeUI body>header strong{font-size:15px}
+ .largeUI body>header{column-gap:4px}
+ .largeUI body>header #players{max-width:72px}
+ .largeUI #guide .waypoint .spread{flex-wrap:wrap}
+ .largeUI body>header>div:not(#preferences) button{font-size:11px}
+ }
+ </style>
