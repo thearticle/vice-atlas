@@ -671,7 +671,7 @@ function updateTools(){
  
  for(const b of document.querySelectorAll('[data-float]')){
  const on=floatMode===b.dataset.float;
- b.setAttribute('aria-pressed',on);b.textContent=(on?'Close ':'Float ')+(b.dataset.float==='chat'?'V':'checklist')
+ b.setAttribute('aria-pressed',on);if(b.closest('.guideTools')){b.title=on?'Close checklist':'Float checklist';b.setAttribute('aria-label',b.title);continue}b.textContent=(on?'Close ':'Float ')+(b.dataset.float==='chat'?'V':'checklist')
  }
  const close=$('#closeRead');if(close)close.hidden=!reading
 }
@@ -773,7 +773,11 @@ function guideTools(pad,d){
  a.onclick=e=>{e.preventDefault();readPage(a.href)};
  if(reading&&nativeReader&&a.href!==lastRead)readPage(a.href)
  }else if(reading&&nativeReader)endRead();
- const close=line(row,'button','Expand list');close.id='closeRead';close.onclick=endRead;updateTools()
+ const close=line(row,'button','Expand list');close.id='closeRead';close.onclick=endRead;
+ for(const [el,icon,label] of [[row.querySelector('.floatBtn'),'☑','Float checklist'],[chat,'✦V','Ask V about this'],[row.querySelector('a'),'↗','Full walkthrough'],[close,'⇤','Expand list']]){
+ if(el){el.textContent=icon;el.title=label;el.setAttribute('aria-label',label)}
+ }
+ updateTools()
 }
 const chatStyles=`
  body.chatDock{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;height:100%;max-height:100%;overflow:hidden;margin:0;-webkit-text-size-adjust:100%}
@@ -1096,13 +1100,6 @@ function campaignFacts(pad,d){
  const unlock=line(pad,'div','');unlock.className='beginnerNote';
  line(unlock,'small','HOW TO START');line(unlock,'p',f.unlock)
  }
- const newPay=f.payout&&f.payout!==d.px?.reward;
- if(newPay||f.award||f.hint){
- const extras=line(pad,'div','');extras.className='campaignExtras';
- for(const [label,value] of [['Tip',f.hint],['Reward',newPay&&f.payout],['Trophy',f.award]]){
- if(!value)continue;const item=line(extras,'div','');line(item,'b',label);line(item,'span',value)
- }
- }
  const more=line(pad,'details','');more.className='campaignSources';
  line(more,'summary','Mission details · GTA Base'+(f.number?' #'+f.number:'')+(f.extra?' & GameSpew':''));
  if(f.contact)line(more,'p','Contact · '+f.contact);
@@ -1122,13 +1119,33 @@ function overview(header,d){
  ['Quest giver',g.contact||a.Giver||m.Giver||f.by||'Not listed'],['Can be started by',f.as||m.Playable||g.playable],
  ['Starting location',f.start||m.Location],['Location · Game8',a.site],['Region',a.Area],
  ['Requirement',f.needs||m.Trigger],['Time',m.Time&&!/no time|not listed|unspecified/i.test(m.Time)?m.Time:''],
- ['Featuring',m.Featuring],['Reward',f.reward||m.Rewards||g.payout],['Unlocks',a.Unlocks],['Trophy',g.award||f.award]
+ ['Featuring',m.Featuring]
  ]){
  if(!value||/^(-|n\/a|unknown)$/i.test(value))continue;
  const k=String(value).toLowerCase().replace(/[^a-z0-9]/g,'');
  if(!k||seen.has(k)&&!['Quest giver','Can be started by','Difficulty'].includes(label))continue;
  seen.add(k);
  const block=line(grid,'div','');line(block,'dt',label);line(block,'dd',value)
+ }
+ const uniqueBonus=items=>[...new Map(items.filter(Boolean).map(v=>[v.toLowerCase().replace(/[^a-z0-9]/g,''),v])).values()];
+ const prizes=uniqueBonus([f.reward||m.Rewards,g.payout,a.Unlocks]);
+ if(prizes.length){
+ const reward=line(header,'div','');reward.className='atlasBonus';
+ line(reward,'strong','🎁  Rewards & unlocks');
+ for(const prize of prizes)line(reward,'p',prize)
+ }
+ const award=g.award||f.award;
+ if(award){
+ const name=award.split(' · ')[0],slug=name.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/-$/,'');
+ const link=line(header,'a','');link.className='atlasBonus trophyLink';
+ link.href='https://vifieldguide.com/trophies/#'+slug;link.target='_blank';link.rel='noopener noreferrer';
+ line(link,'strong','🏆  Achievement'+(f.award?' · '+f.award.split(' · ')[0]:''));
+ line(link,'div',award+' ↗');link.title='View achievement requirements'
+ }
+ const hints=[...new Set([g.hint,f.tip||m['Source note'],d.px&&d.aside].filter(Boolean))];
+ if(hints.length){
+ const help=line(header,'div','');help.className='atlasBonus guideHint';
+ line(help,'strong','💡  Tips');for(const hint of hints)line(help,'p',hint)
  }
  const refs=line(header,'div','');refs.className='row';
  for(const [name,url] of [['VI Field Guide',a.url],['Game8',a.missionUrl],['Kitty Litter Labs',a.followUp]])if(url){
@@ -1154,8 +1171,6 @@ function brief(pad,d){
  }
  line(r,'button',expanded?'Compact guide':'Detailed guide').onclick=()=>{modes.set(state.index+'|'+d.t,!expanded);paint()};
  if(!expanded)line(header,'small','Compact view · Detailed steps are tracked separately. Mission completion is shared.');
- if(d.aside)line(pad,'p',d.aside).className='tip';
- if(f.tip||d.fields['Source note'])line(pad,'p',f.tip||d.fields['Source note']).className='tip';
  const nav=line(pad,'div','');nav.className='jumps';line(nav,'b','OBJECTIVES');
  tasks(d).forEach(({v,id,opt},j)=>{
  let item=line(nav,'button','');const completed=done.has(id)||(!opt&&done.has(d.t));
@@ -1193,7 +1208,9 @@ function paint(){
  meta.append((d.k==='Story'?'#'+(db.data.filter(x=>x.k==='Story').sort(guideSort).indexOf(d)+1)+' · ':'')+(ch&&ch<6?'Chapter '+ch:chapters[ch])+(d.parent?' · '+d.parent:''))
  }else meta.textContent=d.k.toUpperCase();
  line(cover,'h1',d.indexTitle||d.t);line(cover,'span',d.px?.start||d.fields?.Location||d.parent||'Leonida');
- const pad=line(article,'div','');pad.className='pad';guideTools(pad,d);fieldPhoto(pad,d);fieldIntel(pad,d);campaignFacts(pad,d);beginnerNote(pad,d);accessPanel(pad,d);if(d.px)brief(pad,d);else if(!d.access)line(pad,'p',d.n.replaceAll(' | ',' '));if(d.aside&&!d.px)line(pad,'div',d.aside).className='tip';
+ const pad=line(article,'div','');pad.className='pad';guideTools(cover,d);fieldPhoto(pad,d);fieldIntel(pad,d);campaignFacts(pad,d);beginnerNote(pad,d);accessPanel(pad,d);if(d.px)brief(pad,d);else if(!d.access)line(pad,'p',d.n.replaceAll(' | ',' '));if(d.aside&&!d.px)line(pad,'div',d.aside).className='tip';
+ const overviewBox=pad.querySelector('.brief');
+ if(overviewBox)for(const child of [...pad.children])if(child.matches('.beginnerNote,.campaignSources'))overviewBox.append(child);
  if(d.fields){
  const info=line(pad,'details','');line(info,'summary',isMission(d)?'Mission info & rewards':'Guide details');
  for(const [k,v] of Object.entries(d.fields))if(k!=='Objectives'){let row=line(info,'div','');row.className='info';line(row,'span',k);line(row,'div',v||'Unverified')}
@@ -1734,4 +1751,14 @@ new ResizeObserver(measure).observe(pinbar);
 .light #guide #cards .questNav small,.light #guide .visitInfo,.light #guide #cards .doneTile .questText span{color:#11685e}
 html[data-scale] #guide #cards .questText span{padding:0;background:none}
 @media(max-width:370px){#guide #cards .questTile{grid-template-columns:48px minmax(0,1fr) 15px;gap:9px;padding:10px}#guide #cards .questTile .questThumb{width:48px;height:52px}}
-</style>
+</style><style>#guide #cards .cover .guideTools{position:relative;z-index:3;display:flex;align-items:center;gap:7px;margin:16px 0 0;padding:0;flex-wrap:wrap;width:fit-content;max-width:100%}
+#guide #cards .cover .guideTools :is(button,a){display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:0;padding:0;flex:none;background:#161528bc;border:1px solid #ffffff4a;border-radius:14px;color:white;text-decoration:none;font:700 21px/1 system-ui;cursor:pointer}
+#guide #cards .cover .guideTools :is(button,a):is(:hover,:focus-visible,[aria-pressed=true]){background:#ffe1ed;color:#4b1d43}
+#guide #cards .cover .guideTools [hidden]{display:none}
+#guide #cards .brief .atlasBonus{display:block;margin:12px 0;padding:13px 16px;border-radius:14px;background:#63dbbf12;border:1px solid #63dbbf47;overflow-wrap:anywhere}
+#guide #cards .brief .atlasBonus p{margin:6px 0 0}
+#guide #cards .brief .guideHint{background:#88b8ff10;border-color:#88b8ff40}
+#guide #cards .brief .trophyLink{background:linear-gradient(110deg,#422d1e,#302337);color:#ffdf91;border-color:#e8b85699;text-decoration:none}
+#guide #cards .brief .trophyLink div{font-weight:700;margin-top:6px;color:#fff5db}
+#guide #cards .brief .trophyLink:hover{border-color:#ffdf91}
+</style><style>#guide #cards .cover .guideTools .askHere{font-size:16px}</style>
