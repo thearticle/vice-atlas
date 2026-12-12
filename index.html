@@ -198,6 +198,10 @@ function chapterOf(d){
  if(d.px?.chapter==='Any')return 6;
  return Number(d.c)||(/^[1-5]$/.test(d.px?.chapter)?Number(d.px.chapter):7)
 }
+function listChapter(d){
+ const filter=$('#chapter').value;
+ return /^[0-5]$/.test(filter)&&(d.k==='Hidden'||d.k==='Secrets')?8:chapterOf(d)
+}
 function guideSort(a,b){
  return Number(!isMission(a))-Number(!isMission(b))||(isMission(a)?chapterOf(a)-chapterOf(b)||(a.guideOrder??999)-(b.guideOrder??999):0)
 }
@@ -211,7 +215,7 @@ function sectionCounts(section,group){
  const entries=group.filter(d=>d.k===type);if(!entries.length)continue;
  const tag=line(counts,'button',(tabLabels[type]||type).replace(' missions','').replace('Easter eggs','Easter eggs')+' '+entries.length);
  tag.className='type'+type;tag.title='Show '+name.toLowerCase()+' entries in this chapter';
- tag.onclick=()=>{tab=type;$('#chapter').value=String(chapterOf(entries[0]));render();idx.scrollTop=0;rail.classList.add('open')}
+ tag.onclick=()=>{tab=type;if(listChapter(entries[0])!==8)$('#chapter').value=String(chapterOf(entries[0]));render();idx.scrollTop=0;rail.classList.add('open')}
  }
 }
 const safe=()=>false, cats=['All','Missions','Story','Optional','Side','Errands','Hidden','Secrets','Money','Cars','Places','Endings','Goals'];
@@ -354,7 +358,7 @@ $('#activity').onclick=()=>location.hash='activity';$('#back').onclick=()=>locat
 function render(){dashboard();$("#spoiler").checked=safe();
  $('#tabs').innerHTML=cats.map(k=>'<button class="'+(k===tab?'on':'')+'">'+k+'</button>').join('');
  const q=normalize($('#search').value),c=$('#chapter').value;
- const rows=db.data.filter(d=>inGuideTab(d,tab)&&(!c||chapterOf(d)==c)&&(!$('#risk').checked||d.missable===true)&&corpus(d).includes(q));
+ const rows=db.data.filter(d=>inGuideTab(d,tab)&&(!c||listChapter(d)===8||chapterOf(d)==c)&&(!$('#risk').checked||d.missable===true)&&corpus(d).includes(q));
  $('#status').textContent=rows.length+' entries · '+rows.filter(d=>done.has(d.t)).length+' checked here · '+(safe()?'Spoiler-free hints':'Full details');
  $('#cards').innerHTML=rows.map(d=>'<article class="'+(done.has(d.t)?'done':'')+'"><b>'+d.k.toUpperCase()+(d.c?' / CH '+d.c:'')+(d.parent?' / '+d.parent:'')+'</b><label><input type="checkbox" data-id="'+db.data.indexOf(d)+'" '+(done.has(d.t)?'checked':'')+'>'+d.t+'</label><p>'+md.utils.escapeHtml(note(d).replace(' | ',' · '))+'</p>'+links(d.s)+'<div class="row"><button data-ask="'+db.data.indexOf(d)+'">Ask V ↗</button>'+(d.n.includes(' | ')&&safe()?'<button data-hint="'+db.data.indexOf(d)+'">Next hint</button>':'')+'</div></article>').join('')||'<p>No matches. Try All or clear the chapter filter.</p>';decorate();
 }
@@ -833,13 +837,14 @@ function paint(){
  queueMicrotask(syncGuideWindow);idx.replaceChildren();cards.replaceChildren();
  for(const [i,d] of visible.entries()){
  if(tab==='All'&&!isMission(d)&&(!i||isMission(visible[i-1]))){const other=line(idx,'div','');other.className='chapterBreak';line(other,'strong','Reference guides')}
- if(isMission(d)&&(!i||chapterOf(visible[i-1])!==chapterOf(d))){
- const ch=chapterOf(d),group=visible.filter(x=>isMission(x)&&chapterOf(x)===ch),n=group.filter(x=>done.has(x.t)).length;
+ if(isMission(d)&&(!i||listChapter(visible[i-1])!==listChapter(d))){
+ const ch=listChapter(d),group=visible.filter(x=>isMission(x)&&listChapter(x)===ch),n=group.filter(x=>done.has(x.t)).length;
  const section=line(idx,'div','');section.className='chapterBreak';
- line(section,'small',(ch>5?'EXTRAS':ch?'CHAPTER '+ch:'OPENING')+'   ·   '+n+' / '+group.length+' DONE');
- line(section,'strong',chapters[ch]);const meter=line(section,'progress','');meter.max=group.length;meter.value=n;meter.setAttribute('aria-label',chapters[ch]+' progress');if(tab==='All'||tab==='Missions')sectionCounts(section,group)
+ line(section,'small',(ch===8?'ALL CHAPTERS':ch>5?'EXTRAS':ch?'CHAPTER '+ch:'OPENING')+'   ·   '+n+' / '+group.length+' DONE');
+ const heading=ch===8?(tab==='Hidden'?'Secret missions':tab==='Secrets'?'Easter eggs':'Secret missions & Easter eggs'):chapters[ch];
+ line(section,'strong',heading);const meter=line(section,'progress','');meter.max=group.length;meter.value=n;meter.setAttribute('aria-label',heading+' progress');if(tab==='All'||tab==='Missions')sectionCounts(section,group)
  }
- const b=line(idx,'button','');line(b,'i',done.has(d.t)&&!reading?'✓':String(i+1).padStart(2,'0'));const title=line(b,'span',d.indexTitle||d.t);title.className='entryName';if(isMission(d)){kindTag(title,d);if(d.missable)line(title,'small','Missable')}let steps=tasks(d).filter(x=>!x.opt);
+ const b=line(idx,'button','');line(b,'i',done.has(d.t)&&!reading?'✓':String(i+1).padStart(2,'0'));const title=line(b,'span',d.indexTitle||d.t);title.className='entryName';if(isMission(d)){kindTag(title,d);if(listChapter(d)===8){const when=line(title,'span',d.access?.[0]||chapters[chapterOf(d)]);when.className='accessHint'}if(d.missable)line(title,'small','Missable')}let steps=tasks(d).filter(x=>!x.opt);
  if(steps.length)line(b,'small',done.has(d.t)?'Done':steps.filter(x=>done.has(x.id)).length+'/'+steps.length);
  b.classList.toggle('chosen',d===active);b.classList.toggle('finished',done.has(d.t));b.title=(d.indexTitle||d.t)+(isMission(d)?' · '+kindLabels[d.k]:'');b.setAttribute('aria-label',(i+1)+' '+b.title);if(d===active)b.setAttribute('aria-current','true');b.onclick=()=>choose(d)
  }
@@ -931,8 +936,8 @@ const mobileChapter=$('#chapter').cloneNode(true);mobileChapter.id='mobileChapte
  const tabs=$('#tabs');const oldScroll=tabs.scrollLeft;tabs.replaceChildren();
  for(const k of cats){const button=line(tabs,'button',tabLabels[k]||k);button.dataset.kind=k;button.classList.toggle('on',tab===k);button.setAttribute('aria-pressed',tab===k)}tabs.scrollLeft=oldScroll;const activeTab=tabs.querySelector('.on');if(activeTab){const r=activeTab.getBoundingClientRect(),bounds=tabs.getBoundingClientRect();if(r.left<bounds.left||r.right>bounds.right)tabs.scrollLeft+=r.left-bounds.left-8}
   let q=normalize($('#search').value),c=$('#chapter').value;
- visible=db.data.filter(d=>inGuideTab(d,tab)&&(!c||chapterOf(d)==c)&&(!$('#risk').checked||d.missable===true)&&corpus(d).includes(q));
- visible.sort(guideSort);if(!visible.includes(active))active=visible.find(d=>!done.has(d.t)&&tasks(d).some(x=>done.has(x.id)))||visible.find(d=>!done.has(d.t))||visible[0];paint();
+ visible=db.data.filter(d=>inGuideTab(d,tab)&&(!c||listChapter(d)===8||chapterOf(d)==c)&&(!$('#risk').checked||d.missable===true)&&corpus(d).includes(q));
+ visible.sort((a,b)=>Number(!isMission(a))-Number(!isMission(b))||Number(listChapter(a)===8)-Number(listChapter(b)===8)||guideSort(a,b));if(!visible.includes(active))active=visible.find(d=>!done.has(d.t)&&tasks(d).some(x=>done.has(x.id)))||visible.find(d=>!done.has(d.t))||visible[0];paint();
 }
 $('#tabs').addEventListener('click',()=>rail.classList.add('open'));
 $('#search').addEventListener('input',()=>rail.classList.add('open'));
@@ -1132,4 +1137,4 @@ body.reading #guide #mobileChapter{display:none}
  :root{--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)}
  body.typingV #vLaunch{display:none}
  #atlasDock{max-height:none;max-width:none;overflow:hidden}
- </style>
+ </style><style>#guide #index .entryName .accessHint{color:#b7bdd4;font-size:12px;font-weight:400;line-height:1.35}</style>
