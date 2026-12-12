@@ -1303,7 +1303,7 @@ const svg=(d)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 const icons=['M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20','M4 20V12M12 20V4M20 20V8','M10 3Q10 11 2 12Q10 13 10 21Q11 13 19 12Q11 11 10 3M19 2V8M16 5H22','M5 3H19Q21 3 21 5V19Q21 21 19 21H5Q3 21 3 19V5Q3 3 5 3M3 17L9 11L14 16L17 13L21 17M16 8a1.4 1.4 0 1 0 .01 0'];
 [...bar.children].forEach((b,i)=>b.insertAdjacentHTML('afterbegin',svg(icons[i])));
 browse.innerHTML=svg('M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0M15 15L21 21')+'Find a mission';
-const sync=()=>{const on=rail.classList.contains('open');browse.setAttribute('aria-expanded',on);browse.lastChild.textContent=on?'Close mission list':'Find a mission'};
+const sync=()=>{const on=rail.classList.contains('open');browse.setAttribute('aria-expanded',on);browse.lastChild.textContent=on?'Close list':'Find a mission'};
 new MutationObserver(sync).observe(rail,{attributes:true,attributeFilter:['class']});sync();
 })();
 </script><style>#guide .kindTag,#guide #index .typeCounts button{display:inline-flex;width:fit-content;max-width:100%;font:650 10.5px/1.35 "Segoe UI",system-ui;letter-spacing:.02em;border-radius:6px;padding:3px 7px;color:var(--kind);background:color-mix(in srgb,var(--kind) 11%,#181827);border:1px solid color-mix(in srgb,var(--kind) 19%,transparent);margin:0}
@@ -1485,4 +1485,54 @@ setLight(light);
  .largeUI #guide .waypoint .spread{flex-wrap:wrap}
  .largeUI body>header>div:not(#preferences) button{font-size:11px}
  }
- </style>
+ </style><style>#pinBar{min-width:0;margin:8px 0 14px;padding:7px 0}
+#guide .pinRow{display:flex;gap:8px;align-items:center;min-width:0}
+#guide .pinRow #tabs{flex:1;min-width:0;margin:0;padding:0}
+#guide #freezeNav{flex:none;border-radius:11px;padding:9px 12px;font:600 13px system-ui;color:#bfd4e8;background:#212336;min-height:40px}
+#guide #freezeNav[aria-pressed=true]{background:#22433f;color:#a4f5df;border-color:#518d81}
+#guide #pinTitle,.pinSearch:has(#browse){display:none}
+#guide.frozen #pinBar{position:sticky;top:0;z-index:12;background:#10111c;box-shadow:0 6px 10px -8px #0007;border-bottom:1px solid #85859b30}
+#guide.frozen #pinTitle:not(:empty){display:block;font-size:13px;font-weight:600;margin:7px 2px 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#guide.frozen #rail,#guide.frozen .waypoint{top:var(--pin-h)}
+#guide.frozen #rail{z-index:5}
+#guide.frozen #index{max-height:calc(100dvh / var(--atlas-scale) - var(--pin-h) - 200px)}
+#guide.frozen .walkCard{scroll-margin-top:calc(var(--pin-h) + 84px)}
+.light #guide.frozen #pinBar{background:#f5f5fa}
+.light #guide #freezeNav{background:#fff;color:#33344c}
+.light #guide #freezeNav[aria-pressed=true]{background:#16675f;color:white}
+@media(max-width:760px){
+ #guide .pinRow #tabs{scrollbar-width:none}
+ #guide #freezeNav{font-size:12px;padding-inline:9px}
+ body:not(.reading) #guide .pinSearch{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;margin-top:8px}
+ #guide .pinSearch #mobileChapter,#guide .pinSearch #browse{font-size:13px;margin:0;width:100%;min-width:0;padding:8px;height:43px;min-height:43px;gap:5px}
+ #guide .pinSearch #browse:after{display:none}
+ #guide .pinSearch #browse svg{width:16px}
+ #guide.frozen #rail.open{position:sticky;max-height:calc(100dvh / var(--atlas-scale) - var(--pin-h) - 8px);overflow:auto;overscroll-behavior:contain}
+ #guide.frozen #index{max-height:min(calc(53dvh / var(--atlas-scale)),calc(100dvh / var(--atlas-scale) - var(--pin-h) - 145px))}
+}
+@media(max-height:480px){#guide.frozen #pinTitle:not(:empty){display:none}#guide.frozen .waypoint{position:static}#guide.frozen #index{max-height:160px}}
+</style><script>(()=>{
+const tabs=$('#tabs'),guide=$('#guide'),pinbar=document.createElement('div');pinbar.id='pinBar';
+tabs.before(pinbar);
+const top=line(pinbar,'div','');top.className='pinRow';top.append(tabs);
+const pin=line(top,'button','Freeze');pin.id='freezeNav';
+const search=line(pinbar,'div','');search.className='pinSearch';search.append(mobileChapter,browse);
+const title=line(pinbar,'div','');title.id='pinTitle';
+function refreshTitle(){title.textContent=active?(active.indexTitle||active.t):''}
+new MutationObserver(refreshTitle).observe(cards,{childList:true});
+refreshTitle();
+function measure(){
+ const h=guide.classList.contains('frozen')?pinbar.offsetHeight:0;
+ guide.style.setProperty('--pin-h',h+'px');
+}
+function freeze(on){
+ guide.classList.toggle('frozen',on);pin.textContent=on?'Unfreeze':'Freeze';
+ pin.setAttribute('aria-pressed',on);pin.title=on?'Unpin mission navigation':'Keep mission navigation at the top';
+ measure();try{localStorage.setItem('viceAtlas.freeze',on?'yes':'no')}catch{}
+}
+pin.onclick=()=>freeze(!guide.classList.contains('frozen'));
+let saved=false;try{saved=localStorage.getItem('viceAtlas.freeze')==='yes'}catch{}
+freeze(saved);
+new ResizeObserver(measure).observe(pinbar);
+})();
+</script>
